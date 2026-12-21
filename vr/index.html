@@ -349,7 +349,8 @@
   .bootbox .b1 span{color:var(--cyan);text-shadow:0 0 24px rgba(110,231,255,.9)}
   .bootbox div{font-size:11.5px;font-weight:700;letter-spacing:.3em;color:#cfeeff;margin-top:8px;opacity:0;animation:bootLine .5s forwards}
   @keyframes bootLine{to{opacity:1}}
-  .stage:fullscreen{height:100%;min-height:0;border-radius:0}
+  .stage:fullscreen{height:100dvh;min-height:0;border-radius:0}
+  body.phone-mode .stage:fullscreen{height:100dvh;min-height:0}
   .meter .fill{background:repeating-linear-gradient(90deg,var(--gold) 0 10px,var(--cyan) 10px 13px);box-shadow:0 0 14px rgba(110,231,255,.6)}
 
   /* ---------- Vision-style floating app dock ---------- */
@@ -453,6 +454,168 @@
     font-family:Anton,sans-serif;font-size:15px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 22px rgba(0,0,0,.38)}
 
+  /* ---------- VR WORKSTATION mode ---------- */
+  .vrworld{position:absolute;inset:0;z-index:20;display:none;pointer-events:none;transform-style:preserve-3d}
+  .stage[data-mode="vr"] .vrworld{display:block}
+  .stage[data-mode="vr"] .card{opacity:.13;filter:saturate(.7)}
+  .stage[data-mode="vr"] .rec{display:none}
+  .stage[data-mode="vr"] .phonehint{display:none}
+  .stage[data-mode="vr"] .camprompt{display:none}
+  .vrwin{
+    position:absolute;left:0;top:0;width:340px;max-width:47%;border-radius:22px;overflow:hidden;
+    pointer-events:auto;cursor:grab;transform-origin:0 0;will-change:left,top,transform;
+    background:linear-gradient(165deg,rgba(255,255,255,.20),rgba(255,255,255,.07) 45%,rgba(8,12,18,.52));
+    border:1px solid rgba(255,255,255,.38);
+    -webkit-backdrop-filter:blur(24px) saturate(175%);backdrop-filter:blur(24px) saturate(175%);
+    box-shadow:0 34px 72px rgba(0,0,0,.64),0 8px 22px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.55);
+    color:#fff;transition:border-color .2s,box-shadow .2s;
+  }
+  .vrwin:active{cursor:grabbing}
+  .vrwin.sel{border-color:rgba(255,223,126,.95);box-shadow:0 34px 72px rgba(0,0,0,.64),0 0 34px rgba(232,185,60,.5),inset 0 1px 0 rgba(255,255,255,.6)}
+  .vrwin[data-vrwin="stock"]{width:362px}
+  .vrwin[data-vrwin="clock"]{width:252px}
+  .vrwin[data-vrwin="notes"]{width:302px}
+  .vrbar{display:flex;align-items:center;gap:9px;padding:10px 12px;cursor:grab;
+    border-bottom:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07)}
+  .vrbar .vric{width:28px;height:28px;border-radius:8px;flex:0 0 auto;display:grid;place-items:center;
+    font-size:14px;border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 6px 14px rgba(0,0,0,.4)}
+  .vrbar h3{margin:0;font-size:14.5px;font-weight:800;line-height:1.15;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+  .vrbar small{display:block;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.72);margin-top:1px}
+  .vrzoom{margin-left:auto;display:flex;gap:6px;flex:0 0 auto}
+  .vrzoom button,.vrtools button{
+    border:1px solid rgba(255,255,255,.38);background:rgba(0,0,0,.38);color:#fff;font-weight:800;
+    border-radius:999px;display:grid;place-items:center;padding:0;line-height:1;
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  }
+  .vrzoom button{width:32px;height:32px;min-height:32px;font-size:16px}
+  .vrzoom button:hover,.vrtools button:hover{border-color:var(--gold2);color:var(--gold2)}
+  .vrbody{padding:13px}
+  .vrbody .vrow{display:flex;align-items:center;gap:10px;padding:9px 11px;margin-top:8px;border-radius:13px;
+    background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);font-size:12.5px;font-weight:700}
+  .vrbody .vrow small{color:rgba(255,255,255,.68);font-weight:600;display:block;margin-top:1px}
+  .vrbody .vrow .val{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--gold2);white-space:nowrap}
+  .ytthumb{position:relative;border-radius:15px;padding:16px;overflow:hidden;min-height:104px;
+    background:linear-gradient(150deg,#e62117,#5c0a06 72%);border:1px solid rgba(255,255,255,.3);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 14px 30px rgba(0,0,0,.4)}
+  .ytthumb b{font-family:Anton,sans-serif;font-weight:400;font-size:24px;letter-spacing:.03em;display:block;line-height:1.05;text-transform:uppercase;max-width:78%}
+  .ytthumb span{font-size:11.5px;font-weight:700;color:rgba(255,255,255,.86);display:block;margin-top:5px}
+  .ytplay{position:absolute;right:14px;bottom:14px;width:48px;height:48px;min-height:48px;border-radius:50%;
+    border:2px solid rgba(255,255,255,.85);background:rgba(0,0,0,.42);color:#fff;font-size:18px;
+    display:grid;place-items:center;padding:0;box-shadow:0 0 22px rgba(255,255,255,.35)}
+  .ytprog{height:6px;border-radius:99px;background:rgba(255,255,255,.28);margin-top:12px;overflow:hidden}
+  .ytprog i{display:block;height:100%;width:8%;border-radius:99px;background:#fff}
+  .stockhead{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+  .stockhead .price{font-family:Anton,sans-serif;font-size:27px;letter-spacing:.03em;color:#fff}
+  .stockhead .chg{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;color:var(--green)}
+  .stockhead .chg.down{color:var(--red)}
+  .stockhead button{margin-left:auto;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.34);color:#fff;
+    font-weight:800;font-size:11px;border-radius:999px;padding:0 12px;min-height:30px}
+  #stockChart,.stockchart{width:100%;height:112px;display:block;margin-top:8px;border-radius:13px;touch-action:none;cursor:crosshair;
+    background:rgba(4,8,14,.42);border:1px solid rgba(110,231,255,.28)}
+  .charttip{font-size:11px;font-weight:700;color:rgba(255,255,255,.72);margin-top:7px}
+  .clockbig{font-family:Anton,sans-serif;font-size:38px;letter-spacing:.05em;line-height:1;color:#fff;white-space:nowrap;
+    text-shadow:0 0 20px rgba(110,231,255,.55)}
+  .clockdate{font-size:12px;font-weight:800;color:rgba(255,255,255,.82);margin-top:5px;letter-spacing:.04em}
+  .weather{display:flex;align-items:center;gap:11px;margin-top:12px;padding:10px 12px;border-radius:14px;
+    background:linear-gradient(150deg,rgba(255,212,94,.34),rgba(47,157,244,.26));border:1px solid rgba(255,255,255,.3)}
+  .weather .wic{font-size:29px;line-height:1}
+  .weather b{font-size:19px;display:block;line-height:1.1}
+  .weather small{font-size:11px;font-weight:700;color:rgba(255,255,255,.78)}
+  .notelist{margin:0;padding:0;list-style:none}
+  .notelist li{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;margin-top:7px;border-radius:12px;
+    background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.15);font-size:12.5px;font-weight:700;line-height:1.35}
+  .notelist li:first-child{margin-top:0}
+  .notelist .tick{color:var(--gold2);flex:0 0 auto}
+  .vrnotes{width:100%;margin-top:10px;border-radius:13px;border:1px solid rgba(255,255,255,.3);
+    background:rgba(0,0,0,.34);color:#fff;font-family:inherit;font-size:13px;font-weight:600;line-height:1.45;
+    padding:9px 11px;resize:none;min-height:48px;outline:none}
+  .vrnotes:focus{border-color:var(--gold2)}
+  .vrnotes::placeholder{color:rgba(255,255,255,.55)}
+  .vrtools{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:38;
+    display:flex;gap:8px;align-items:center;max-width:96%}
+  .vrtools[hidden]{display:none}
+  .vrtools button{min-height:42px;padding:0 15px;font-size:12.5px;white-space:nowrap;
+    box-shadow:0 12px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.4)}
+  .vrtools button[aria-pressed="true"]{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#171204;border-color:#ffe9a3}
+  @media (max-width:640px){
+    .vrtools{top:10px;gap:6px}
+    .vrtools button{min-height:44px;padding:0 11px;font-size:11.5px}
+    .vrbody{padding:8px}
+    .vrbar{padding:8px 9px}
+    .vrbar h3{font-size:12.5px}
+    .vrbar small{display:none}
+    .vrzoom button{width:30px;height:30px;min-height:30px}
+    .ytthumb{min-height:74px;padding:11px}
+    .ytthumb b{font-size:15px}
+    .ytthumb span{font-size:10px}
+    .ytplay{width:40px;height:40px;min-height:40px;right:10px;bottom:10px}
+    .vrbody .vrow{display:none}
+    .stockchart{height:60px}
+    .charttip{display:none}
+    .stockhead .price{font-size:19px}
+    .stockhead button{font-size:10px;padding:0 8px;min-height:26px}
+    .charttip{font-size:10px}
+    .clockbig{font-size:24px}
+    .clockdate{font-size:10.5px}
+    .weather{margin-top:7px;padding:7px 9px;gap:8px}
+    .weather .wic{font-size:20px}
+    .weather b{font-size:14.5px}
+    .weather small{font-size:9.5px}
+    .notelist li{font-size:10.5px;padding:5px 7px;margin-top:4px}
+    .notelist li:nth-child(3){display:none}
+    .vrnotes{min-height:38px;font-size:12px;margin-top:7px;padding:8px 10px}
+  }
+  /* phone VR: dock ek line me chhota, taaki windows ko jagah mile */
+  body.phone-mode .stage[data-mode="vr"] .dock{display:flex;width:auto;max-width:97%;gap:5px;
+    padding:8px 9px;border-radius:24px;bottom:calc(10px + var(--bottom))}
+  body.phone-mode .stage[data-mode="vr"] .app{gap:0}
+  body.phone-mode .stage[data-mode="vr"] .app .tile{width:37px;height:37px}
+  body.phone-mode .stage[data-mode="vr"] .app .lbl{display:none}
+  body.phone-mode .stage[data-mode="vr"] .tile.anish b{font-size:20px}
+  body.phone-mode .stage[data-mode="vr"] .tile.kira b{font-size:19px}
+  body.phone-mode .stage[data-mode="vr"] .vrtools{top:10px}
+
+  /* ---------- VR Box split-screen (side-by-side dono aankh) ---------- */
+  .vrclone{position:absolute;inset:0;z-index:21;display:none;pointer-events:none}
+  .eyedivider,.eyelabel,#vrEyeVideo,.eyeoff,#vrPointerClone{display:none}
+  .stage.vr-split .vrclone{display:block}
+  .vrclone .vrwin{pointer-events:none}
+  .stage.vr-split .vrwin{max-width:none}
+  .stage.vr-split .dock,.stage.vr-split .card,.stage.vr-split .appwin,
+  .stage.vr-split .hudtl,.stage.vr-split .hudbl,.stage.vr-split .hudbr,
+  .stage.vr-split .rec,.stage.vr-split .fps,.stage.vr-split .camprompt,
+  .stage.vr-split .phonehint,.stage.vr-split .watermark,.stage.vr-split .handring{display:none!important}
+  .stage.vr-split .cam{inset:0 auto 0 0!important;width:50%!important;height:100%!important;
+    aspect-ratio:auto!important;border:0!important;border-radius:0!important;box-shadow:none!important;z-index:1}
+  .stage.vr-split .cam .camlabel{display:none}
+  #vrEyeVideo{position:absolute;top:0;right:0;width:50%;height:100%;object-fit:cover;z-index:1;
+    transform:scaleX(-1);filter:brightness(.84) contrast(1.08) saturate(1.12)}
+  .stage.vr-split.cam-live #vrEyeVideo{display:block}
+  .eyeoff{position:absolute;top:0;right:0;width:50%;height:100%;z-index:1;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    padding:16px;color:var(--muted);font-size:13px;font-weight:800;line-height:1.55;
+    background:radial-gradient(220px 150px at 50% 0%,rgba(232,185,60,.14),transparent),#0d0c09}
+  .stage.vr-split:not(.cam-live) .eyeoff{display:flex}
+  .eyedivider{position:absolute;top:0;bottom:0;left:50%;width:3px;margin-left:-1.5px;z-index:39;
+    background:linear-gradient(180deg,transparent,var(--gold),var(--cyan),transparent);
+    box-shadow:0 0 16px rgba(232,185,60,.8)}
+  .stage.vr-split .eyedivider{display:block}
+  .eyelabel{position:absolute;top:12px;z-index:39;pointer-events:none;font-family:"JetBrains Mono",monospace;
+    font-size:9.5px;font-weight:700;letter-spacing:.26em;color:var(--gold2);
+    background:rgba(0,0,0,.5);border:1px solid rgba(232,185,60,.4);padding:5px 10px;border-radius:99px}
+  .stage.vr-split .eyelabel{display:block}
+  .eyelabel.left{left:12px}
+  .eyelabel.right{right:12px}
+  #vrPointerClone{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;z-index:35;
+    pointer-events:none;border-radius:50%;border:2px solid var(--gold);
+    box-shadow:0 0 18px rgba(232,185,60,.8),inset 0 0 10px rgba(232,185,60,.4)}
+  .stage.vr-split #vrPointerClone{display:block}
+  .stage.vr-split .vrtools{top:auto;bottom:calc(12px + var(--bottom))}
+  .rotatehint{display:none;position:absolute;top:46px;left:50%;transform:translateX(-50%);z-index:39;
+    white-space:nowrap;font-size:12.5px;font-weight:800;color:#171204;
+    background:linear-gradient(180deg,var(--gold2),var(--gold));border-radius:999px;padding:8px 16px;
+    box-shadow:0 12px 28px rgba(0,0,0,.55)}
+  @media (orientation:portrait){.stage.vr-split .rotatehint{display:block}}
+
   /* ---------- legend ---------- */
   .legend{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
   @media (max-width:900px){.legend{grid-template-columns:repeat(2,1fr)}}
@@ -494,7 +657,7 @@
   body.phone-mode .modes{margin-bottom:10px;gap:8px}
   body.phone-mode .modes .modehint,body.phone-mode .modes .seg[aria-label="Webcam preview size"]{display:none}
   body.phone-mode .seg{width:100%}
-  body.phone-mode .seg button{flex:1;min-height:52px;font-size:15px;padding:0 8px}
+  body.phone-mode .seg button{flex:1;min-height:52px;font-size:12.5px;padding:0 4px}
   body.phone-mode [data-mode-btn="portal"]{display:none}
   body.phone-mode .grid{grid-template-columns:minmax(0,1fr)}
   body.phone-mode .panel{display:none}
@@ -614,6 +777,7 @@
       <button type="button" data-mode-btn="cards" aria-pressed="true">🃏 Cards</button>
       <button type="button" data-mode-btn="pointer" aria-pressed="false">☝️ Pointer + Scroll</button>
       <button type="button" data-mode-btn="portal" aria-pressed="false">🙌 Hand Portal</button>
+      <button type="button" data-mode-btn="vr" aria-pressed="false">🥽 VR Workstation</button>
     </div>
     <div class="modehint" id="modeHint"><b>Cards mode:</b> pinch karke ANISH / HEYYANIXX / DAY 1 card kheecho.</div>
     <div class="modehint" style="margin-left:auto">📷 Webcam size:</div>
@@ -665,6 +829,85 @@
         </div>
         <div class="kicker" style="color:var(--gold)">Day 1 / 90</div>
       </article>
+
+      <!-- VR Workstation: floating glass windows (original ANISH OS layout) -->
+      <div class="vrworld" id="vrWorld" aria-label="VR Workstation windows">
+        <section class="vrwin" data-vrwin="youtube" data-depth="0.85" data-fx="0.03" data-fy="0.14" data-pfx="0.02" data-pfy="0.105" aria-label="YouTube demo window">
+          <div class="vrbar">
+            <div class="vric" style="background:linear-gradient(160deg,#ff6a5e,#a80f08)">▶</div>
+            <div><h3>YouTube</h3><small>HEYYANIXX · demo window</small></div>
+            <div class="vrzoom"><button type="button" data-vr-zoom="-1" aria-label="YouTube window chhota karo">−</button><button type="button" data-vr-zoom="1" aria-label="YouTube window bada karo">＋</button></div>
+          </div>
+          <div class="vrbody">
+            <div class="ytthumb">
+              <b>Day 1 — Main Kaun Hun</b>
+              <span>90 din ki series · Reality, Edited.</span>
+              <button class="ytplay" type="button" data-vr-action="ytplay" aria-label="Demo video play ya pause karo">▶</button>
+            </div>
+            <div class="ytprog"><i></i></div>
+            <div class="vrow"><div>Reality, Edited. — Teaser<small>Shorts · Typography + 3D</small></div><div class="val">0:31</div></div>
+          </div>
+        </section>
+
+        <section class="vrwin" data-vrwin="stock" data-depth="1" data-fx="0.565" data-fy="0.12" data-pfx="0.52" data-pfy="0.105" aria-label="Stock chart demo window">
+          <div class="vrbar">
+            <div class="vric" style="background:linear-gradient(160deg,#123a52,#08141f)">📈</div>
+            <div><h3>Stock Chart</h3><small>ANISH INDEX · demo data, live nahi</small></div>
+            <div class="vrzoom"><button type="button" data-vr-zoom="-1" aria-label="Chart window chhota karo">−</button><button type="button" data-vr-zoom="1" aria-label="Chart window bada karo">＋</button></div>
+          </div>
+          <div class="vrbody">
+            <div class="stockhead">
+              <span class="price stockprice">1,248.6</span>
+              <span class="chg stockchg">▲ +0.8% demo</span>
+              <button type="button" data-vr-action="clearink">✕ Drawing saaf</button>
+            </div>
+            <canvas class="stockchart" id="stockChart" aria-label="Demo stock chart — pinch karke ispar drawing karo"></canvas>
+            <div class="charttip">🤏 Chart par pinch / drag karo — gold line se annotation banege.</div>
+          </div>
+        </section>
+
+        <section class="vrwin" data-vrwin="clock" data-depth="0.7" data-fx="0.055" data-fy="0.53" data-pfx="0.02" data-pfy="0.465" aria-label="Clock aur weather widget">
+          <div class="vrbar">
+            <div class="vric" style="background:linear-gradient(160deg,#8fd8ff,#1268c4)">🕐</div>
+            <div><h3>Clock + Weather</h3><small>Live time · demo weather</small></div>
+            <div class="vrzoom"><button type="button" data-vr-zoom="-1" aria-label="Clock window chhota karo">−</button><button type="button" data-vr-zoom="1" aria-label="Clock window bada karo">＋</button></div>
+          </div>
+          <div class="vrbody">
+            <div class="clockbig vrclock">--:--:--</div>
+            <div class="clockdate vrdate">—</div>
+            <div class="weather"><div class="wic">☀️</div><div><b>28°C · Sunny</b><small>Demo weather · Hawa 9 km/h · Nami 42%</small></div></div>
+          </div>
+        </section>
+
+        <section class="vrwin" data-vrwin="notes" data-depth="0.9" data-fx="0.625" data-fy="0.52" data-pfx="0.52" data-pfy="0.465" aria-label="Notes window">
+          <div class="vrbar">
+            <div class="vric" style="background:linear-gradient(160deg,#ffdf7e,#b88414)">📝</div>
+            <div><h3>Notes</h3><small>Aaj ka plan · ANISH OS</small></div>
+            <div class="vrzoom"><button type="button" data-vr-zoom="-1" aria-label="Notes window chhota karo">−</button><button type="button" data-vr-zoom="1" aria-label="Notes window bada karo">＋</button></div>
+          </div>
+          <div class="vrbody">
+            <ul class="notelist">
+              <li><span class="tick">✓</span><span>Day 1 script final — hook pehli line me</span></li>
+              <li><span class="tick">▸</span><span>Thumbnail text: sirf 3 shabd, bada font</span></li>
+              <li><span class="tick">▸</span><span>Upload shaam 3:30 PM — peak time</span></li>
+            </ul>
+            <textarea class="vrnotes" id="vrNotes" rows="2" placeholder="Apna note likho… (mouse / touch se)"></textarea>
+          </div>
+        </section>
+      </div>
+
+      <div class="vrtools" id="vrTools" hidden>
+        <button type="button" id="gyroBtn" aria-pressed="false">🧭 Look-Around</button>
+        <button type="button" id="splitBtn" aria-pressed="false">🥽 VR Box</button>
+        <button type="button" id="vrResetBtn">↺ Reset</button>
+      </div>
+      <video id="vrEyeVideo" playsinline muted autoplay aria-hidden="true"></video>
+      <div class="eyeoff" aria-hidden="true">🥽<br>Right Eye<br><span style="font-weight:600">Camera Start karoge to<br>dono aankh me feed aayegi</span></div>
+      <div class="eyedivider" aria-hidden="true"></div>
+      <div class="eyelabel left" aria-hidden="true">LEFT EYE</div>
+      <div class="eyelabel right" aria-hidden="true">RIGHT EYE</div>
+      <div id="vrPointerClone" aria-hidden="true"></div>
+      <div class="rotatehint" aria-hidden="true">📱 Phone ko landscape ghumao — VR Box ke liye</div>
 
       <div id="portal" aria-hidden="true">
         <div class="face">
@@ -780,8 +1023,11 @@
     <div class="item"><div class="ic">🖐️</div><div><b>Khuli Hatheli = Next</b><span>Open palm dikhao, agla card highlight hoga.</span></div></div>
     <div class="item"><div class="ic">✊</div><div><b>Mutthi = Reset</b><span>Fist banao, saare card wapas apni jagah par.</span></div></div>
     <div class="item"><div class="ic">🙌</div><div><b>Do Haath = Hand Portal</b><span>Portal mode me dono haath dikhao — index + anguthe ke beech ANISH panel stretch hoga.</span></div></div>
+    <div class="item"><div class="ic">🥽</div><div><b>VR Workstation</b><span>YouTube, Stock Chart, Clock+Weather aur Notes ki floating glass windows. Pinch = window kheecho, chart par pinch = drawing, dono haath pinch karke door-paas = zoom.</span></div></div>
+    <div class="item"><div class="ic">🧭</div><div><b>Look-Around + VR Box</b><span>VR mode me Look-Around ON karo, phone ghumao — windows parallax me hilenge. VR Box Split dabao, phone landscape karke ₹300 wale VR box me lagao — dono aankh ke liye side-by-side view.</span></div></div>
   </div>
 
+  <p class="note"><b>VR Workstation:</b> upar <b>🥽 VR Workstation</b> mode chuno — chaar floating windows khulengi. Window ko title bar se <b>pinch karke kheecho</b>, <b>− / ＋</b> button, mouse wheel, do ungli (touch) ya <b>dono haath pinch</b> karke zoom karo. Stock chart par pinch-drag se gold annotation banti hai (chart demo data hai, live market nahi; clock asli live time hai). Phone par <b>🧭 Look-Around</b> ON karke phone ghumao, aur <b>🥽 VR Box Split</b> se side-by-side view milega — phone ko landscape karke VR box me lagana hai.</p>
   <p class="note"><b>Floating Dock:</b> neeche Vision-style glass dock hai — pointer / ungli icon ke paas lao, icon bada hoga; <b>pinch ya click</b> karte hi us app ki floating glass window khul jayegi (YouTube, Instagram, Camera, Music, Files, Settings, ANISH, Kira). Window ko title bar se pinch karke kheech sakte ho, ✕ se band hogi.</p>
   <p class="note"><b>Privacy pakki:</b> camera ki video kahin record ya upload nahi hoti — hand tracking sirf tumhare browser ke andar chalti hai (MediaPipe Hands). Camera na mile to mouse / touch se bhi sab chalega: card drag karo, click par gold ripple aayega.</p>
 </div>
@@ -1030,6 +1276,8 @@
         return true;
       }
     }
+    /* VR Workstation: toolbar button, window button, chart drawing, window drag */
+    if (mode === 'vr' && vrStartDrag(x, y)) return true;
     if (mode === 'pointer') return false; /* pointer mode: pinch = click only */
     var card = cardAt(x,y);
     if (!card) return false;
@@ -1042,6 +1290,7 @@
     return true;
   }
   function moveDrag(x,y){
+    if (mode === 'vr' && vrMoveDrag(x, y)) return;
     if (winDrag){
       var s = stageSize();
       appWin.style.left = Math.max(4, Math.min(x - winDrag.dx, s.w - appWin.offsetWidth - 4)) + 'px';
@@ -1054,6 +1303,7 @@
     clampDragTarget(drag);
   }
   function endDrag(){
+    vrEndDrag();
     winDrag = null;
     if (drag){
       drag.card.classList.remove('grabbed');
@@ -1307,6 +1557,451 @@
       winInner.style.transform = 'rotateY(' + (nx * 6).toFixed(2) + 'deg) rotateX(' + (-ny * 5).toFixed(2) + 'deg)';
   }
 
+  /* ---------- VR WORKSTATION: floating windows, gyro, VR Box split ---------- */
+  var vrWorld = document.getElementById('vrWorld');
+  var vrTools = document.getElementById('vrTools');
+  var gyroBtn = document.getElementById('gyroBtn');
+  var splitBtn = document.getElementById('splitBtn');
+  var vrEyeVideo = document.getElementById('vrEyeVideo');
+  var vrPointerClone = document.getElementById('vrPointerClone');
+  var vrWins = Array.prototype.slice.call(vrWorld.querySelectorAll('.vrwin')).map(function(el){
+    return { el: el, id: el.getAttribute('data-vrwin'),
+             depth: parseFloat(el.getAttribute('data-depth')) || 0.85,
+             fx: parseFloat(el.getAttribute('data-fx')), fy: parseFloat(el.getAttribute('data-fy')),
+             scale: 1, z: 20 };
+  });
+  var vrZTop = 24, vrSel = vrWins[1], vrDrag = null, vrDraw = null;
+  var splitOn = false, splitFs = false;
+  var gyroOn = false, gyroSeen = false, gyroBase = null, gyroTimer = null;
+  var lookTX = 0, lookTY = 0, lookX = 0, lookY = 0;
+  var vrTwoPinchDist = null, vrTouchPinch = null;
+  var inkStrokes = [], inkCurrent = null;
+  var ytPlaying = false, ytProgress = 8;
+
+  /* right-eye clone: same windows, dusri aadhi screen par (VR Box) */
+  var vrClone = vrWorld.cloneNode(true);
+  vrClone.removeAttribute('id');
+  vrClone.className = 'vrclone';
+  vrClone.setAttribute('aria-hidden', 'true');
+  Array.prototype.forEach.call(vrClone.querySelectorAll('[id]'), function(n){ n.removeAttribute('id'); });
+  Array.prototype.forEach.call(vrClone.querySelectorAll('button, textarea'), function(n){
+    n.setAttribute('tabindex', '-1');
+    if (n.tagName === 'TEXTAREA') n.readOnly = true;
+  });
+  stage.appendChild(vrClone);
+  var vrCloneWins = {};
+  Array.prototype.forEach.call(vrClone.querySelectorAll('.vrwin'), function(el){
+    vrCloneWins[el.getAttribute('data-vrwin')] = el;
+  });
+
+  function vrEffW(){ var s = stageSize(); return splitOn ? s.w / 2 : s.w; }
+  function vrSplitScale(){ return splitOn ? Math.max(0.26, Math.min(0.64, vrEffW() / 760)) : 1; }
+  function vrSelect(w, front){
+    vrSel = w;
+    vrWins.forEach(function(o){ o.el.classList.toggle('sel', o === w); });
+    if (front){ w.z = ++vrZTop; w.el.style.zIndex = w.z; }
+  }
+  function layoutVRWindows(home){
+    var s = stageSize(), effW = vrEffW(), ss = vrSplitScale();
+    var phoneLayout = phoneMode || s.w < 640;
+    vrWins.forEach(function(w){
+      if (home){
+        w.fx = parseFloat(w.el.getAttribute(phoneLayout ? 'data-pfx' : 'data-fx'));
+        w.fy = parseFloat(w.el.getAttribute(phoneLayout ? 'data-pfy' : 'data-fy'));
+        w.scale = 1;
+      }
+      var vw = w.el.offsetWidth * w.scale * ss, vh = w.el.offsetHeight * w.scale * ss;
+      var left = Math.max(4, Math.min(w.fx * effW, Math.max(4, effW - vw - 4)));
+      var top = Math.max(4, Math.min(w.fy * s.h, Math.max(4, s.h - vh - 4)));
+      w.el.style.left = Math.round(left) + 'px';
+      w.el.style.top = Math.round(top) + 'px';
+      w.el.style.zIndex = w.z;
+    });
+  }
+  function vrWinAt(x, y){
+    var best = null, bestZ = -1;
+    vrWins.forEach(function(w){
+      var r = rectInStage(w.el);
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && w.z > bestZ){
+        bestZ = w.z; best = w;
+      }
+    });
+    return best;
+  }
+  function vrZoom(w, factor){
+    if (!w) return;
+    w.scale = Math.max(0.6, Math.min(1.65, w.scale * factor));
+    vrSelect(w, true);
+    layoutVRWindows(false);
+  }
+  function vrResetLayout(announce){
+    vrWins.forEach(function(w, i){ w.z = 20 + i; });
+    vrZTop = 24;
+    layoutVRWindows(true);
+    vrSelect(vrWins[1], false);
+    if (announce) showToast('🥽 VR Workstation layout reset ho gaya');
+  }
+  document.getElementById('vrResetBtn').addEventListener('click', function(){ vrResetLayout(true); });
+
+  /* window ke andar ke button (zoom / play / drawing saaf) — pinch click */
+  function vrButtonAt(x, y){
+    var btns = vrTools.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++){
+      var r = rectInStage(btns[i]);
+      if (x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4) return btns[i];
+    }
+    var win = vrWinAt(x, y);
+    if (!win) return null;
+    var wb = win.el.querySelectorAll('button');
+    for (var j = 0; j < wb.length; j++){
+      var wr = rectInStage(wb[j]);
+      if (x >= wr.left - 5 && x <= wr.right + 5 && y >= wr.top - 5 && y <= wr.bottom + 5) return wb[j];
+    }
+    return null;
+  }
+  function vrDoButton(btn){
+    if (btn === gyroBtn){ toggleGyro(); return; }
+    if (btn === splitBtn){ toggleSplit(!splitOn); return; }
+    if (btn.id === 'vrResetBtn'){ vrResetLayout(true); return; }
+    var winEl = btn.closest ? btn.closest('.vrwin') : null;
+    var win = null;
+    vrWins.forEach(function(w){ if (w.el === winEl) win = w; });
+    var zoom = btn.getAttribute('data-vr-zoom');
+    if (zoom){ vrZoom(win, parseInt(zoom, 10) > 0 ? 1.16 : 1 / 1.16); return; }
+    var action = btn.getAttribute('data-vr-action');
+    if (action === 'ytplay') toggleYt();
+    else if (action === 'clearink'){ inkStrokes = []; inkCurrent = null; drawStock(); showToast('✕ Chart drawing saaf ho gayi'); }
+  }
+  /* mouse / touch click bhi wahi kaam kare (pinch ke alawa) */
+  vrWorld.addEventListener('click', function(e){
+    var btn = e.target.closest ? e.target.closest('button') : null;
+    if (btn) vrDoButton(btn);
+  });
+
+  function vrStartDrag(x, y){
+    var btn = vrButtonAt(x, y);
+    if (btn){ ripple(x, y); vrDoButton(btn); return true; }
+    var win = vrWinAt(x, y);
+    if (!win) return false;
+    vrSelect(win, true);
+    /* stock chart par pinch = annotation drawing, window drag nahi */
+    if (win.id === 'stock'){
+      var chart = win.el.querySelector('.stockchart');
+      var cr = rectInStage(chart);
+      if (x >= cr.left && x <= cr.right && y >= cr.top && y <= cr.bottom){
+        inkCurrent = [{ x: (x - cr.left) / cr.w, y: (y - cr.top) / cr.h }];
+        inkStrokes.push(inkCurrent);
+        vrDraw = { chart: chart };
+        drawStock();
+        setStatus('vrdraw');
+        return true;
+      }
+    }
+    vrDrag = { win: win, dx: x - (parseFloat(win.el.style.left) || 0),
+               dy: y - (parseFloat(win.el.style.top) || 0) };
+    setStatus('vr');
+    return true;
+  }
+  function vrMoveDrag(x, y){
+    if (vrDraw){
+      var cr = rectInStage(vrDraw.chart);
+      var nx = Math.max(0, Math.min(1, (x - cr.left) / cr.w));
+      var ny = Math.max(0, Math.min(1, (y - cr.top) / cr.h));
+      var last = inkCurrent[inkCurrent.length - 1];
+      if (!last || Math.hypot(nx - last.x, ny - last.y) > 0.006){
+        inkCurrent.push({ x: nx, y: ny });
+        drawStock();
+      }
+      return true;
+    }
+    if (vrDrag){
+      var s = stageSize(), effW = vrEffW(), ss = vrSplitScale(), w = vrDrag.win;
+      var vw = w.el.offsetWidth * w.scale * ss;
+      var left = Math.max(4, Math.min(x - vrDrag.dx, Math.max(4, effW - vw - 4)));
+      var top = Math.max(4, Math.min(y - vrDrag.dy, s.h - 64));
+      w.el.style.left = left + 'px';
+      w.el.style.top = top + 'px';
+      w.fx = left / effW;
+      w.fy = top / s.h;
+      return true;
+    }
+    return false;
+  }
+  function vrEndDrag(){
+    if (vrDraw){ vrDraw = null; inkCurrent = null; if (mode === 'vr') setStatus('vr'); }
+    vrDrag = null;
+  }
+
+  /* mouse wheel = window zoom */
+  stage.addEventListener('wheel', function(e){
+    if (mode !== 'vr') return;
+    var winEl = e.target.closest ? e.target.closest('.vrwin') : null;
+    if (!winEl) return;
+    e.preventDefault();
+    vrWins.forEach(function(w){ if (w.el === winEl) vrZoom(w, e.deltaY < 0 ? 1.07 : 1 / 1.07); });
+  }, { passive: false });
+
+  /* ---------- stock chart (demo data) + annotation ink ---------- */
+  var chartData = [], chartPrice = 1248.6, chartSeed = 7;
+  for (var ci = 0; ci < 48; ci++){
+    chartSeed = (chartSeed * 9301 + 49297) % 233280;
+    chartPrice += (chartSeed / 233280 - 0.46) * 14;
+    chartData.push(chartPrice);
+  }
+  function drawStockOn(canvas){
+    if (!canvas || !canvas.clientWidth) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var W = canvas.clientWidth, H = canvas.clientHeight;
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)){
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    }
+    var c = canvas.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    var min = Math.min.apply(null, chartData), max = Math.max.apply(null, chartData);
+    var pad = (max - min) * 0.18 + 1;
+    min -= pad; max += pad;
+    function X(i){ return 8 + (W - 16) * i / (chartData.length - 1); }
+    function Y(v){ return 8 + (H - 16) * (1 - (v - min) / (max - min)); }
+    c.strokeStyle = 'rgba(110,231,255,.16)'; c.lineWidth = 1;
+    for (var g = 1; g < 4; g++){
+      c.beginPath(); c.moveTo(0, H * g / 4); c.lineTo(W, H * g / 4); c.stroke();
+    }
+    var grad = c.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, 'rgba(126,224,138,.42)');
+    grad.addColorStop(1, 'rgba(126,224,138,0)');
+    c.beginPath();
+    chartData.forEach(function(v, i){ if (i === 0) c.moveTo(X(i), Y(v)); else c.lineTo(X(i), Y(v)); });
+    c.lineTo(X(chartData.length - 1), H); c.lineTo(X(0), H); c.closePath();
+    c.fillStyle = grad; c.fill();
+    c.beginPath();
+    chartData.forEach(function(v, i){ if (i === 0) c.moveTo(X(i), Y(v)); else c.lineTo(X(i), Y(v)); });
+    c.strokeStyle = '#7ee08a'; c.lineWidth = 2.2; c.lineJoin = 'round';
+    c.shadowColor = 'rgba(126,224,138,.8)'; c.shadowBlur = 7; c.stroke();
+    c.shadowBlur = 0;
+    var lv = chartData[chartData.length - 1];
+    c.beginPath(); c.arc(X(chartData.length - 1), Y(lv), 3.6, 0, 6.283);
+    c.fillStyle = '#fff'; c.fill();
+    /* user annotation ink */
+    c.strokeStyle = '#ffdf7e'; c.lineWidth = 2.6; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.shadowColor = 'rgba(232,185,60,.9)'; c.shadowBlur = 6;
+    inkStrokes.forEach(function(stroke){
+      if (stroke.length < 2){
+        if (stroke.length === 1){
+          c.beginPath(); c.arc(stroke[0].x * W, stroke[0].y * H, 2.4, 0, 6.283);
+          c.fillStyle = '#ffdf7e'; c.fill();
+        }
+        return;
+      }
+      c.beginPath();
+      stroke.forEach(function(p, i){
+        if (i === 0) c.moveTo(p.x * W, p.y * H); else c.lineTo(p.x * W, p.y * H);
+      });
+      c.stroke();
+    });
+    c.shadowBlur = 0;
+  }
+  function drawStock(){
+    drawStockOn(vrWorld.querySelector('.stockchart'));
+    if (splitOn) drawStockOn(vrClone.querySelector('.stockchart'));
+    var first = chartData[0], last = chartData[chartData.length - 1];
+    var pct = (last - first) / first * 100;
+    [vrWorld, vrClone].forEach(function(root){
+      var p = root.querySelector('.stockprice'), ch = root.querySelector('.stockchg');
+      if (p) p.textContent = last.toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      if (ch){
+        ch.textContent = (pct >= 0 ? '▲ +' : '▼ ') + pct.toFixed(1) + '% demo';
+        ch.classList.toggle('down', pct < 0);
+      }
+    });
+  }
+  setInterval(function(){
+    if (mode !== 'vr') return;
+    chartPrice += (Math.random() - 0.47) * 9;
+    chartData.push(chartPrice);
+    chartData.shift();
+    drawStock();
+  }, 1100);
+
+  /* ---------- live clock (asli time) ---------- */
+  function tickClock(){
+    var now = new Date();
+    var time = now.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
+    var date = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    [vrWorld, vrClone].forEach(function(root){
+      var t = root.querySelector('.vrclock'), d = root.querySelector('.vrdate');
+      if (t) t.textContent = time;
+      if (d) d.textContent = date;
+    });
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  /* ---------- YouTube demo play / progress ---------- */
+  function syncYt(){
+    [vrWorld, vrClone].forEach(function(root){
+      var bar = root.querySelector('.ytprog i'), btn = root.querySelector('.ytplay');
+      if (bar) bar.style.width = ytProgress + '%';
+      if (btn) btn.textContent = ytPlaying ? '⏸' : '▶';
+    });
+  }
+  function toggleYt(){
+    ytPlaying = !ytPlaying;
+    syncYt();
+    showToast(ytPlaying ? '▶ Demo video chal raha hai' : '⏸ Demo video ruka');
+  }
+  setInterval(function(){
+    if (!ytPlaying || mode !== 'vr') return;
+    ytProgress += 2.2;
+    if (ytProgress >= 100) ytProgress = 0;
+    syncYt();
+  }, 500);
+  syncYt();
+
+  /* notes clone sync */
+  var vrNotesEl = document.getElementById('vrNotes');
+  vrNotesEl.addEventListener('input', function(){
+    var cloneNotes = vrClone.querySelector('.vrnotes');
+    if (cloneNotes) cloneNotes.value = vrNotesEl.value;
+  });
+
+  /* ---------- gyroscope look-around parallax ---------- */
+  function onOrientation(e){
+    if (e.beta === null || e.gamma === null) return;
+    gyroSeen = true;
+    if (!gyroBase) gyroBase = { beta: e.beta, gamma: e.gamma };
+    var db = e.beta - gyroBase.beta, dg = e.gamma - gyroBase.gamma;
+    var landscape = window.innerWidth > window.innerHeight;
+    var dx = landscape ? db / 26 : dg / 26;
+    var dy = landscape ? -dg / 20 : db / 20;
+    lookTX = Math.max(-1, Math.min(1, dx));
+    lookTY = Math.max(-1, Math.min(1, dy));
+  }
+  function setGyroBtn(){
+    gyroBtn.setAttribute('aria-pressed', gyroOn ? 'true' : 'false');
+    gyroBtn.textContent = gyroOn ? '🧭 Look-Around ON' : '🧭 Look-Around';
+  }
+  function enableGyro(){
+    gyroOn = true; gyroSeen = false; gyroBase = null;
+    window.addEventListener('deviceorientation', onOrientation);
+    setGyroBtn();
+    showToast('🧭 Look-Around ON — phone dheere ghumao, windows parallax me hilenge');
+    clearTimeout(gyroTimer);
+    gyroTimer = setTimeout(function(){
+      if (gyroOn && !gyroSeen){
+        disableGyro();
+        showToast('⚠️ Is device par gyro data nahi mila — pointer / ungli parallax chal raha hai');
+      }
+    }, 2200);
+  }
+  function disableGyro(){
+    gyroOn = false; gyroBase = null; lookTX = 0; lookTY = 0;
+    window.removeEventListener('deviceorientation', onOrientation);
+    clearTimeout(gyroTimer);
+    setGyroBtn();
+  }
+  function toggleGyro(){
+    if (gyroOn){ disableGyro(); showToast('🧭 Look-Around band'); return; }
+    if (typeof DeviceOrientationEvent === 'undefined'){
+      showToast('⚠️ Is browser me gyroscope support nahi hai — pointer parallax chalega');
+      return;
+    }
+    if (typeof DeviceOrientationEvent.requestPermission === 'function'){
+      DeviceOrientationEvent.requestPermission().then(function(res){
+        if (res === 'granted') enableGyro();
+        else showToast('🚫 Gyro permission nahi mili — browser settings me motion access Allow karo');
+      }).catch(function(){
+        showToast('⚠️ Gyro permission maangne me gadbad hui — phir try karo');
+      });
+    } else {
+      enableGyro();
+    }
+  }
+  gyroBtn.addEventListener('click', toggleGyro);
+
+  /* ---------- VR Box split-screen ---------- */
+  function syncEyeVideo(){
+    try { vrEyeVideo.srcObject = (splitOn && stream) ? stream : null; } catch(e){}
+    if (splitOn && stream){
+      var p = vrEyeVideo.play();
+      if (p && p.catch) p.catch(function(){});
+    }
+  }
+  function toggleSplit(on){
+    splitOn = !!on;
+    stage.classList.toggle('vr-split', splitOn);
+    splitBtn.setAttribute('aria-pressed', splitOn ? 'true' : 'false');
+    splitBtn.textContent = splitOn ? '✕ Split Band' : '🥽 VR Box';
+    syncEyeVideo();
+    layoutVRWindows(false);
+    drawStock();
+    if (splitOn){
+      showToast('🥽 VR Box mode ON — phone landscape karke VR box me lagao');
+      if (!document.fullscreenElement && stage.requestFullscreen){
+        try {
+          var req = stage.requestFullscreen();
+          splitFs = true;
+          if (req && req.catch) req.catch(function(){ splitFs = false; });
+        } catch(e){ splitFs = false; }
+      }
+    } else {
+      showToast('🥽 Split band — normal VR Workstation view');
+      if (splitFs && document.fullscreenElement && document.exitFullscreen){
+        document.exitFullscreen();
+      }
+      splitFs = false;
+    }
+  }
+  splitBtn.addEventListener('click', function(){ toggleSplit(!splitOn); });
+  document.addEventListener('fullscreenchange', function(){
+    if (!document.fullscreenElement) splitFs = false;
+    setTimeout(function(){ layoutVRWindows(false); drawStock(); }, 80);
+  });
+
+  /* har frame: parallax + float + 3D tilt + clone sync */
+  function renderVRWindows(t, dt){
+    if (mode !== 'vr') return;
+    var s = stageSize(), effW = vrEffW(), ss = vrSplitScale();
+    var nx = s.w ? (px / s.w - 0.5) * 2 : 0;
+    var ny = s.h ? (py / s.h - 0.5) * 2 : 0;
+    var targetX = gyroOn ? lookTX : nx * 0.55;
+    var targetY = gyroOn ? lookTY : ny * 0.55;
+    var a = 1 - Math.exp(-dt * 6);
+    lookX += (targetX - lookX) * a;
+    lookY += (targetY - lookY) * a;
+    vrWins.forEach(function(w, i){
+      var left = parseFloat(w.el.style.left) || 0, top = parseFloat(w.el.style.top) || 0;
+      var cx = (left + w.el.offsetWidth * w.scale * ss / 2) / effW - 0.5;
+      var floatY = (vrDrag && vrDrag.win === w) ? 0 : Math.sin(t / 1500 + i * 1.7) * 4;
+      var parX = -lookX * 30 * w.depth, parY = -lookY * 20 * w.depth;
+      var transform =
+        'translate3d(' + parX.toFixed(1) + 'px,' + (parY + floatY).toFixed(1) + 'px,0)' +
+        ' rotateY(' + (cx * -17 + lookX * -6).toFixed(2) + 'deg)' +
+        ' rotateX(' + (lookY * 5).toFixed(2) + 'deg)' +
+        ' scale(' + (w.scale * ss).toFixed(3) + ')';
+      w.el.style.transform = transform;
+      var clone = vrCloneWins[w.id];
+      if (clone){
+        clone.style.left = Math.round(left + effW) + 'px';
+        clone.style.top = Math.round(top) + 'px';
+        clone.style.zIndex = w.z;
+        clone.style.transform = transform;
+        clone.classList.toggle('sel', w === vrSel);
+      }
+    });
+    if (splitOn){
+      vrPointerClone.style.transform =
+        'translate3d(' + (px + effW) + 'px,' + py + 'px,0) scale(' + handDepth.toFixed(3) + ')';
+    }
+    /* camera background bhi halka parallax kare (VR full feed) */
+    if (camBoxEl.getAttribute('data-size') === 'full' || splitOn){
+      camBoxEl.style.transform =
+        'translate3d(' + (lookX * -12).toFixed(1) + 'px,' + (lookY * -9).toFixed(1) + 'px,0) scale(1.06)';
+    } else {
+      camBoxEl.style.transform = '';
+    }
+  }
+
   /* render loop: detection se alag, hamesha display refresh par.
      Detection 30fps ho tab bhi movement 60fps par interpolate hota hai. */
   var lastRenderT = performance.now();
@@ -1334,6 +2029,7 @@
     pointerEl.style.transform = 'translate3d(' + px + 'px,' + py + 'px,0) scale(' + handDepth.toFixed(3) + ')';
     renderCards3D(t);
     renderDock(t);
+    renderVRWindows(t, dt);
     renderRings(dt, performance.now());
     renderFx(dt, t);
     if (++hudTick % 6 === 0){
@@ -1342,7 +2038,7 @@
         ? 'DEPTH ' + Math.max(0, Math.min(100, Math.round((handDepth - .88) / .34 * 100))) + '%'
         : 'DEPTH --') + ' · POWER ' + powerPct + '%';
     }
-    if ((drag || winDrag) && cameraOn) moveDrag(px, py);
+    if ((drag || winDrag || vrDrag || vrDraw) && cameraOn) moveDrag(px, py);
     applyCardSmoothing(dt);
     if (Math.abs(scrollVel) > 0.05){
       var step = scrollVel * (1 - Math.exp(-dt * 12));
@@ -1363,7 +2059,10 @@
     palm:   ['OPEN PALM','🖐️','Khuli hatheli — agla card highlight ho gaya.'],
     fist:   ['FIST','✊','Mutthi — sab reset, card wapas apni jagah.'],
     portal: ['PORTAL ON','🙌','Portal ON hai! Dono haath door karo — bada hoga. Paas lao — chhota.'],
-    wait2:  ['DONO HAATH DIKHAO','🙌','Dono haath camera ke saamne lao — portal apne aap ON ho jayega.']
+    wait2:  ['DONO HAATH DIKHAO','🙌','Dono haath camera ke saamne lao — portal apne aap ON ho jayega.'],
+    vr:     ['VR WORKSTATION','🥽','Pinch karke window kheecho. Chart par pinch = drawing. Dono haath pinch = zoom.'],
+    vrzoom: ['PINCH ZOOM','🤏','Dono haath door karo = window bada, paas lao = chhota.'],
+    vrdraw: ['CHART DRAWING','✏️','Pinch pakde rakho aur chart par line kheecho.']
   };
   var curStatus = '';
   function setStatus(key){
@@ -1435,7 +2134,8 @@
   var MODE_HINTS = {
     cards:  '<b>Cards mode:</b> pinch karke ANISH / HEYYANIXX / DAY 1 card kheecho.',
     pointer:'<b>Pointer + Scroll mode:</b> 1 ungli = pointer, pinch = click, 3 ungli = panel scroll.',
-    portal: '<b>Hand Portal mode:</b> dono haath dikhao — beech me ANISH portal khulega, door karne par bada hoga. Kisi bhi mode me dono haath uthao, portal apne aap ON ho jayega.'
+    portal: '<b>Hand Portal mode:</b> dono haath dikhao — beech me ANISH portal khulega, door karne par bada hoga. Kisi bhi mode me dono haath uthao, portal apne aap ON ho jayega.',
+    vr:     '<b>VR Workstation:</b> YouTube, Stock Chart, Clock+Weather, Notes — pinch se window kheecho, chart par drawing karo, dono haath pinch se zoom. Upar <b>🧭 Look-Around</b> aur <b>🥽 VR Box Split</b> button hain.'
   };
   function setMode(m, announce){
     mode = m;
@@ -1448,7 +2148,16 @@
     meterLabel.textContent = m === 'portal' ? '⚡ Portal Power' : '⚡ Gesture Power';
     endDrag(); pinching = false;
     resetPointerFilters(); resetPortalFilters(); wasTwoHands = false; scrollVel = 0;
-    if (m === 'portal'){
+    vrTools.hidden = m !== 'vr';
+    if (m !== 'vr' && splitOn) toggleSplit(false);
+    if (m !== 'vr' && camBoxEl) camBoxEl.style.transform = '';
+    if (m === 'vr'){
+      suppressAutoPortal = true;
+      layoutVRWindows(false);
+      drawStock();
+      setStatus('vr');
+      if (!cameraOn) gestureHint.textContent = 'Mouse / touch se window kheecho, chart par drawing karo — ya Camera Start karke pinch se chalao.';
+    } else if (m === 'portal'){
       demoPortal(); portalRendered = false; renderPortal(1/60);
       setStatus('wait2');
       if (!cameraOn) gestureHint.textContent = 'Camera start karke dono haath dikhao — portal ON ho jayega. Ya mouse drag karke stretch karo.';
@@ -1458,7 +2167,8 @@
       setStatus('wait');
     }
     if (announce) showToast(m === 'portal' ? '🙌 Hand Portal mode on' :
-      m === 'pointer' ? '☝️ Pointer + Scroll mode on' : '🃏 Cards mode on');
+      m === 'pointer' ? '☝️ Pointer + Scroll mode on' :
+      m === 'vr' ? '🥽 VR Workstation ON — chaar floating windows ready' : '🃏 Cards mode on');
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-mode-btn]'), function(b){
     b.addEventListener('click', function(){
@@ -1506,6 +2216,7 @@
       try { hands.setOptions({ maxNumHands: phoneMode ? 1 : 2 }); } catch(e){}
     }
     placeHome();
+    if (mode === 'vr') layoutVRWindows(true);
     if (openAppId) openApp(openAppId);
     var s = stageSize();
     movePointer(s.w * 0.5, s.h * 0.42, true);
@@ -1520,11 +2231,30 @@
 
   /* ---------- mouse / touch fallback ---------- */
   var mouseDown = false, portalAnchor = null;
+  var touchPts = {};
   function stagePos(e){
     var r = stage.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
+  function touchPinchDist(){
+    var pts = Object.keys(touchPts).map(function(k){ return touchPts[k]; });
+    if (pts.length < 2) return null;
+    return { dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+             mid: { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 } };
+  }
   stage.addEventListener('pointermove', function(e){
+    if (e.pointerType === 'touch' && touchPts[e.pointerId]){
+      touchPts[e.pointerId] = stagePos(e);
+      if (mode === 'vr' && vrTouchPinch){
+        var tp = touchPinchDist();
+        if (tp && tp.dist > 10){
+          vrTouchPinch.win.scale = Math.max(0.6, Math.min(1.65,
+            vrTouchPinch.scale * tp.dist / vrTouchPinch.dist));
+          layoutVRWindows(false);
+        }
+        return;
+      }
+    }
     if (cameraOn) return;
     var p = stagePos(e);
     movePointer(p.x, p.y, mouseDown);
@@ -1536,6 +2266,20 @@
     } else if (mouseDown) moveDrag(p.x, p.y);
   });
   stage.addEventListener('pointerdown', function(e){
+    /* notes textarea aur VR button apna normal click / typing rakhen */
+    if (e.target.closest && e.target.closest('textarea, .vrwin button, .vrtools button')) return;
+    if (e.pointerType === 'touch'){
+      touchPts[e.pointerId] = stagePos(e);
+      if (mode === 'vr' && Object.keys(touchPts).length === 2){
+        var tp = touchPinchDist();
+        var win = (tp && vrWinAt(tp.mid.x, tp.mid.y)) || vrSel;
+        vrTouchPinch = { dist: tp.dist, scale: win.scale, win: win };
+        vrSelect(win, true);
+        endDrag();
+        setStatus('vrzoom');
+        return;
+      }
+    }
     if (cameraOn) return;
     var p = stagePos(e);
     movePointer(p.x, p.y, true);
@@ -1544,9 +2288,13 @@
     pointerEl.classList.add('pinching');
     if (mode === 'portal'){ portalAnchor = p; ripple(p.x, p.y); }
     else startDrag(p.x, p.y);
-    stage.setPointerCapture(e.pointerId);
+    try { stage.setPointerCapture(e.pointerId); } catch(err){}
   });
-  function mouseUp(){
+  function mouseUp(e){
+    if (e && e.pointerType === 'touch'){
+      delete touchPts[e.pointerId];
+      if (Object.keys(touchPts).length < 2) vrTouchPinch = null;
+    }
     if (cameraOn) return;
     mouseDown = false;
     pointerEl.classList.remove('pinching');
@@ -1564,10 +2312,19 @@
     else if (!stage.requestFullscreen) showToast('⚠️ Fullscreen support nahi mila — VR Full mode already on hai');
   });
   document.getElementById('nextBtn').addEventListener('click', function(){
+    if (mode === 'vr'){
+      var i = vrWins.indexOf(vrSel);
+      vrSelect(vrWins[(i + 1) % vrWins.length], true);
+      showToast('➡ Window chuni: ' + vrSel.el.querySelector('h3').textContent);
+      return;
+    }
     setActive(activeIdx + 1, true);
     showToast('➡ Agla card: ' + ['ANISH','HEYYANIXX','DAY 1'][activeIdx]);
   });
-  document.getElementById('resetBtn').addEventListener('click', function(){ resetAll(true); });
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    if (mode === 'vr'){ vrResetLayout(true); return; }
+    resetAll(true);
+  });
   document.getElementById('scrollUp').addEventListener('click', function(){ scroller.scrollBy({top:-260,behavior:'smooth'}); });
   document.getElementById('scrollDown').addEventListener('click', function(){ scroller.scrollBy({top:260,behavior:'smooth'}); });
   document.addEventListener('keydown', function(e){
@@ -1616,7 +2373,7 @@
       resetPointerFilters(); resetPortalFilters(); wasTwoHands = false;
       lastScrollY = null; palmFrames = 0; fistFrames = 0;
       twoHandFrames = 0; suppressAutoPortal = false;
-      setStatus(mode === 'portal' ? 'wait2' : 'wait');
+      setStatus(mode === 'portal' ? 'wait2' : mode === 'vr' ? 'vr' : 'wait');
       return;
     }
     setHandState(handsLm.length >= 2
@@ -1662,7 +2419,7 @@
     if (handsLm.length >= 2){
       if (!wasTwoHands){ wasTwoHands = true; resetPortalFilters(); }
       twoHandFrames++;
-      if (mode !== 'portal' && twoHandFrames >= 6 && !suppressAutoPortal){
+      if (mode !== 'portal' && mode !== 'vr' && twoHandFrames >= 6 && !suppressAutoPortal){
         setMode('portal', false);
         showToast('🙌 Dono haath mile — Hand Portal ON!');
       }
@@ -1670,6 +2427,30 @@
       twoHandFrames = 0;
       wasTwoHands = false;
       suppressAutoPortal = false;
+    }
+
+    /* VR Workstation: dono haath pinch karke door-paas = window zoom */
+    if (mode === 'vr' && handsLm.length >= 2){
+      var stVr = stageSize();
+      function pinchRatio(hand){ return dist(hand[4], hand[8]) / (dist(hand[0], hand[9]) || 0.001); }
+      if (pinchRatio(handsLm[0]) < 0.5 && pinchRatio(handsLm[1]) < 0.5){
+        var p0 = { x: (1 - handsLm[0][8].x) * stVr.w, y: handsLm[0][8].y * stVr.h };
+        var p1 = { x: (1 - handsLm[1][8].x) * stVr.w, y: handsLm[1][8].y * stVr.h };
+        var dNow = Math.hypot(p0.x - p1.x, p0.y - p1.y);
+        smoothPointer((p0.x + p1.x) / 2, (p0.y + p1.y) / 2);
+        if (pinching){ pinching = false; endDrag(); }
+        if (vrTwoPinchDist && dNow > 20){
+          vrSel.scale = Math.max(0.6, Math.min(1.65, vrSel.scale * dNow / vrTwoPinchDist));
+          layoutVRWindows(false);
+        }
+        vrTwoPinchDist = dNow;
+        setMeter(Math.round((vrSel.scale - 0.6) / 1.05 * 100));
+        setStatus('vrzoom');
+        return;
+      }
+      vrTwoPinchDist = null;
+    } else if (mode === 'vr'){
+      vrTwoPinchDist = null;
     }
 
     /* hand portal between both hands */
@@ -1785,7 +2566,8 @@
       setStatus('fist');
       if (fistFrames >= 4 && now - lastFistAt > 1600){
         lastFistAt = now;
-        resetAll(true);
+        if (mode === 'vr') vrResetLayout(true);
+        else resetAll(true);
       }
       return;
     }
@@ -1811,8 +2593,14 @@
       setStatus('palm');
       if (palmFrames >= 4 && now - lastPalmAt > 1400){
         lastPalmAt = now;
-        setActive(activeIdx + 1, true);
-        showToast('🖐️ Open palm — agla card: ' + ['ANISH','HEYYANIXX','DAY 1'][activeIdx]);
+        if (mode === 'vr'){
+          var vi = vrWins.indexOf(vrSel);
+          vrSelect(vrWins[(vi + 1) % vrWins.length], true);
+          showToast('🖐️ Open palm — agli window: ' + vrSel.el.querySelector('h3').textContent);
+        } else {
+          setActive(activeIdx + 1, true);
+          showToast('🖐️ Open palm — agla card: ' + ['ANISH','HEYYANIXX','DAY 1'][activeIdx]);
+        }
       }
       return;
     }
@@ -1851,6 +2639,8 @@
     resetPointerFilters(); resetPortalFilters(); wasTwoHands = false; scrollVel = 0;
     if (stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
     video.srcObject = null;
+    stage.classList.remove('cam-live');
+    syncEyeVideo();
     handCenters = []; handTips = []; handDepthTarget = 1;
     hudSys.textContent = 'SYSTEM READY · CAMERA OFF';
     camPrompt.hidden = false;
@@ -1866,6 +2656,7 @@
     pinching = false; endDrag();
     if (mode === 'portal'){ demoPortal(); setStatus('wait2');
       gestureHint.textContent = 'Camera start karke dono haath dikhao — portal ON ho jayega. Ya mouse drag karke stretch karo.'; }
+    else if (mode === 'vr') setStatus('vr');
     else setStatus('mouse');
     if (msg) showToast(msg);
   }
@@ -2087,6 +2878,8 @@
       camPrompt.hidden = true;
       showBoot();
       camBox.classList.add('on');
+      stage.classList.add('cam-live');
+      syncEyeVideo();
       camLabel.textContent = '● Live Tracking';
       camDot.classList.add('live');
       startBtn.hidden = true; stopBtn.hidden = false;
@@ -2100,9 +2893,11 @@
           showCamErrorFor(e);
         };
       });
-      setStatus(mode === 'portal' ? 'wait2' : 'wait');
+      setStatus(mode === 'portal' ? 'wait2' : mode === 'vr' ? 'vr' : 'wait');
       showToast(mode === 'portal'
         ? '📷 Camera on! Dono haath dikhao — portal khulega'
+        : mode === 'vr'
+        ? '📷 Camera on! Pinch karke VR window kheecho'
         : '📷 Camera on! Haath dikhao — 1 ungli = pointer');
       frameLoop();
     }).catch(function(err){
@@ -2110,6 +2905,8 @@
       if (stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
       video.srcObject = null;
       camBox.classList.remove('on');
+      stage.classList.remove('cam-live');
+      syncEyeVideo();
       camDot.classList.remove('live');
       camLabel.textContent = 'Cam Off';
       setStatus('mouse');
@@ -2133,6 +2930,8 @@
     if (detectPhone()) setPhoneMode(true, false);
     else placeHome();
     setActive(0,false);
+    vrSelect(vrWins[1], false);
+    layoutVRWindows(true);
     var s = stageSize();
     movePointer(s.w * 0.5, s.h * 0.42, true);
     demoPortal();
@@ -2148,6 +2947,7 @@
       var narrow = stageSize().w < 560;
       if (narrow !== wasNarrow){ wasNarrow = narrow; placeHome(); }
       else cards.forEach(clampCard);
+      if (mode === 'vr'){ layoutVRWindows(false); drawStock(); }
       if (mode === 'portal' && !cameraOn) demoPortal();
     }, 120);
   });
