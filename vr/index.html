@@ -1,0 +1,1917 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Gesture Control Prototype — ANISH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<style>
+  :root{
+    --black:#080807; --panel:#12110e; --panel2:#1a1812; --line:#2c281c;
+    --gold:#e8b93c; --gold2:#ffdf7e; --gold-dim:#8a6d1f;
+    --text:#f5efdd; --muted:#b8ae94; --red:#ff5a4e; --green:#7ee08a; --cyan:#6ee7ff;
+    --bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--black);color:var(--text);font-family:Archivo,system-ui,sans-serif}
+  body{
+    min-height:100dvh;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(232,185,60,.16), transparent 60%),
+      radial-gradient(700px 500px at -10% 110%, rgba(232,185,60,.08), transparent 60%),
+      var(--black);
+    padding-bottom:calc(18px + var(--bottom));
+  }
+  button{min-height:44px;font-family:inherit;cursor:pointer}
+  .wrap{max-width:1280px;margin:0 auto;padding:18px 18px 8px}
+
+  /* ---------- top bar ---------- */
+  .top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .brand{display:flex;align-items:center;gap:14px;min-width:0}
+  .brand .mark{
+    width:52px;height:52px;flex:0 0 auto;border:2px solid var(--gold);border-radius:14px;
+    display:grid;place-items:center;font-family:Anton,sans-serif;font-size:26px;color:var(--gold);
+    background:linear-gradient(160deg,#1d1a10,#0c0b08);box-shadow:0 0 24px rgba(232,185,60,.25) inset,0 6px 20px rgba(0,0,0,.5);
+  }
+  .brand h1{font-family:Anton,sans-serif;font-weight:400;letter-spacing:.04em;font-size:clamp(24px,4vw,38px);margin:0;line-height:1;text-transform:uppercase}
+  .brand h1 em{font-style:normal;color:var(--gold)}
+  .brand p{margin:4px 0 0;color:var(--muted);font-size:13px;font-weight:600;letter-spacing:.02em}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .btn{
+    border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    padding:0 18px;border-radius:999px;font-weight:800;font-size:14px;letter-spacing:.02em;
+    display:inline-flex;align-items:center;gap:8px;transition:transform .15s,border-color .15s,background .15s;
+  }
+  .btn:hover{border-color:var(--gold-dim)}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#171204;border-color:#ffe9a3;box-shadow:0 8px 26px rgba(232,185,60,.35)}
+  .btn[hidden]{display:none}
+  .dot{width:9px;height:9px;border-radius:50%;background:#5c5540;flex:0 0 auto}
+  .dot.live{background:var(--green);box-shadow:0 0 10px var(--green);animation:pulse 1.4s infinite}
+  @keyframes pulse{50%{opacity:.45}}
+
+  /* ---------- status HUD ---------- */
+  .hud{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-bottom:14px}
+  .status{
+    flex:1 1 300px;border:1px solid var(--line);border-radius:18px;padding:12px 16px;
+    background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--panel);
+    display:flex;align-items:center;gap:16px;min-width:0;
+  }
+  .status .glyph{font-size:34px;line-height:1;flex:0 0 auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
+  .status .label{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase}
+  .status .gesture{font-family:Anton,sans-serif;font-size:clamp(24px,3.4vw,34px);letter-spacing:.05em;color:var(--gold);line-height:1.05;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .status .hint{color:var(--muted);font-size:13px;font-weight:600;margin-top:2px}
+  .meter{flex:0 1 210px;border:1px solid var(--line);border-radius:18px;padding:12px 16px;background:var(--panel)}
+  .meter .label{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase;display:flex;justify-content:space-between}
+  .meter .bar{height:10px;border-radius:99px;background:#26221a;margin-top:10px;overflow:hidden}
+  .meter .fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--gold-dim),var(--gold),var(--gold2));transition:none}
+  .meter .sub{color:var(--muted);font-size:12px;font-weight:600;margin-top:8px}
+
+  /* ---------- layout ---------- */
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:stretch}
+  @media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+  /* ---------- stage ---------- */
+  .stage{
+    position:relative;height:min(80dvh,780px);min-height:520px;border-radius:24px;overflow:hidden;
+    perspective:1150px;perspective-origin:50% 42%;
+    border:1px solid var(--line);
+    background:
+      radial-gradient(600px 340px at 70% 0%, rgba(232,185,60,.14), transparent 60%),
+      linear-gradient(rgba(232,185,60,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232,185,60,.05) 1px, transparent 1px),
+      #0b0a08;
+    background-size:auto,44px 44px,44px 44px,auto;
+    touch-action:none;user-select:none;-webkit-user-select:none;
+  }
+  @media (max-width:900px){.stage{height:68dvh;min-height:500px}}
+  .stage .watermark{
+    position:absolute;inset:auto 0 6px 0;text-align:center;pointer-events:none;
+    font-family:Anton,sans-serif;font-size:clamp(54px,10vw,118px);letter-spacing:.06em;z-index:2;
+    color:transparent;-webkit-text-stroke:1px rgba(232,185,60,.20);text-transform:uppercase;line-height:1;
+  }
+  .stage .corner{position:absolute;width:38px;height:38px;border:3px solid rgba(232,185,60,.8);pointer-events:none;z-index:36;filter:drop-shadow(0 0 8px rgba(232,185,60,.6))}
+  .corner.tl{top:12px;left:12px;border-right:0;border-bottom:0;border-radius:8px 0 0 0}
+  .corner.tr{top:12px;right:12px;border-left:0;border-bottom:0;border-radius:0 8px 0 0}
+  .corner.bl{bottom:12px;left:12px;border-right:0;border-top:0;border-radius:0 0 0 8px}
+  .corner.br{bottom:12px;right:12px;border-left:0;border-top:0;border-radius:0 0 8px 0}
+  .rec{position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:36;pointer-events:none;
+    font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.28em;color:var(--muted);
+    display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.45);padding:6px 12px;border-radius:99px;border:1px solid rgba(232,185,60,.25)}
+  .rec i{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1.2s infinite}
+
+  /* cards */
+  .card{
+    position:absolute;width:clamp(158px,24vw,252px);aspect-ratio:4/5;border-radius:20px;padding:18px;
+    display:flex;flex-direction:column;justify-content:space-between;cursor:grab;z-index:5;
+    border:1px solid rgba(232,185,60,.55);
+    background:linear-gradient(160deg,rgba(38,32,16,.74) 0%,rgba(10,13,18,.66) 58%,rgba(6,8,12,.78) 100%);
+    -webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);
+    box-shadow:0 30px 60px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,246,216,.35),inset 0 0 34px rgba(110,231,255,.07),0 0 0 rgba(232,185,60,0);
+    transition:box-shadow .25s,border-color .25s;will-change:left,top,transform;transform-style:preserve-3d;
+  }
+  .card:active{cursor:grabbing}
+  .card::before{content:"";position:absolute;inset:9px;border:1px solid rgba(110,231,255,.22);border-radius:13px;pointer-events:none;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 5px)}
+  .card::after{content:"";position:absolute;left:18px;right:18px;bottom:9px;height:3px;border-radius:99px;pointer-events:none;
+    background:linear-gradient(90deg,var(--gold),var(--cyan),transparent);opacity:.75}
+  .card .kicker{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.3em;color:var(--muted);text-transform:uppercase}
+  .card .big{font-family:Anton,sans-serif;text-transform:uppercase;line-height:.95;letter-spacing:.02em;color:var(--text)}
+  .card .big span{color:var(--gold)}
+  .card .foot{color:var(--muted);font-weight:700;font-size:13px;line-height:1.35}
+  .card .num{position:absolute;top:14px;right:16px;font-family:"JetBrains Mono",monospace;color:rgba(232,185,60,.6);font-size:12px}
+  .card[data-card="0"] .big{font-size:clamp(38px,5.4vw,58px)}
+  .card[data-card="1"] .big{font-size:clamp(27px,3.9vw,42px);word-break:break-all}
+  .card[data-card="2"] .big{font-size:clamp(38px,5.4vw,58px)}
+  @media (max-width:560px){
+    .card{width:146px;padding:13px;border-radius:16px}
+    .card .foot{font-size:11.5px}
+    .card[data-card="0"] .big,.card[data-card="2"] .big{font-size:33px}
+    .card[data-card="1"] .big{font-size:24px}
+    .card .kicker{font-size:8.5px;letter-spacing:.22em}
+  }
+  .card.active{border-color:var(--gold);box-shadow:0 24px 50px rgba(0,0,0,.65),0 0 34px rgba(232,185,60,.45)}
+  .card.grabbed{border-color:var(--gold2);box-shadow:0 34px 70px rgba(0,0,0,.75),0 0 46px rgba(232,185,60,.65)}
+
+  /* gold pointer */
+  #pointer{
+    position:absolute;left:0;top:0;width:56px;height:56px;margin:-28px 0 0 -28px;z-index:35;
+    pointer-events:none;transition:opacity .3s;will-change:transform;
+  }
+  #pointer .ring{
+    position:absolute;inset:0;border-radius:50%;border:2px solid var(--gold);
+    box-shadow:0 0 22px rgba(232,185,60,.75),inset 0 0 14px rgba(232,185,60,.35);
+    transition:transform .12s ease,border-color .12s;
+  }
+  #pointer .ring::before,#pointer .ring::after{content:"";position:absolute;background:var(--gold)}
+  #pointer .ring::before{left:50%;top:-9px;width:2px;height:12px;margin-left:-1px}
+  #pointer .ring::after{top:50%;left:-9px;height:2px;width:12px;margin-top:-1px}
+  #pointer .core{
+    position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#fff6d8,var(--gold) 60%,#a87e14);
+    box-shadow:0 0 16px rgba(232,185,60,.95);
+  }
+  #pointer.pinching .ring{transform:scale(.55);border-color:var(--gold2)}
+  #pointer.scrolling .ring{transform:scale(1.25);border-style:dashed;animation:spin 2.4s linear infinite}
+  @keyframes spin{to{rotate:360deg}}
+  .ripple{
+    position:absolute;z-index:19;pointer-events:none;border:2px solid var(--gold2);border-radius:50%;
+    width:20px;height:20px;margin:-10px;animation:rip .65s ease-out forwards;
+  }
+  @keyframes rip{to{width:130px;height:130px;margin:-65px;opacity:0}}
+
+  /* camera preview — size toggle: chhota / bada (default) / full */
+  .cam{
+    position:absolute;right:14px;bottom:14px;z-index:30;width:46%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;
+    border:2px solid rgba(232,185,60,.65);background:#000;box-shadow:0 18px 44px rgba(0,0,0,.75);
+    transition:width .35s ease,height .35s ease,border-radius .35s ease;
+  }
+  .cam[data-size="small"]{width:200px}
+  .cam[data-size="big"]{width:46%}
+  .cam[data-size="full"]{
+    inset:0;right:auto;bottom:auto;width:100%;height:100%;aspect-ratio:auto;z-index:1;
+    border:0;border-radius:24px;box-shadow:none;
+  }
+  .cam[data-size="full"]{background:transparent}
+  .cam[data-size="full"] .off{display:none}
+  .cam[data-size="full"] .camlabel{display:none}
+  .cam video{filter:brightness(.84) contrast(1.08) saturate(1.12)}
+  @media (max-width:900px){
+    .cam[data-size="big"]{width:60%}
+    .cam[data-size="small"]{width:168px}
+  }
+  @media (max-width:560px){
+    .cam{right:10px;bottom:10px}
+    .cam[data-size="big"]{width:72%}
+    .cam[data-size="small"]{width:132px}
+    .cam[data-size="full"]{right:auto;bottom:auto}
+  }
+  .cam[data-size="big"] .camlabel,.cam[data-size="full"] .camlabel{font-size:11px;padding:6px 12px;left:12px;bottom:12px}
+  .cam[data-size="big"] .off,.cam[data-size="full"] .off{font-size:16px}
+  .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:.92}
+  .cam canvas{position:absolute;inset:0;width:100%;height:100%}
+  .cam .camlabel{
+    position:absolute;left:8px;bottom:8px;z-index:2;font-family:"JetBrains Mono",monospace;font-size:9px;letter-spacing:.2em;
+    color:var(--gold2);background:rgba(0,0,0,.55);padding:4px 8px;border-radius:99px;text-transform:uppercase;
+  }
+  .cam .off{
+    position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:12px;
+    color:var(--muted);font-size:12px;font-weight:700;line-height:1.45;background:radial-gradient(200px 140px at 50% 0%,rgba(232,185,60,.14),transparent),#0d0c09;
+  }
+  .cam.on .off{display:none}
+
+  /* ---------- scroll demo panel ---------- */
+  .panel{
+    border:1px solid var(--line);border-radius:24px;background:var(--panel);overflow:hidden;
+    display:flex;flex-direction:column;min-height:0;
+  }
+  .panel header{padding:16px 18px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .panel h2{margin:0;font-family:Anton,sans-serif;font-weight:400;letter-spacing:.05em;font-size:20px;text-transform:uppercase}
+  .panel h2 span{color:var(--gold)}
+  .panel .tag{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;text-align:right}
+  #scroller{overflow-y:auto;flex:1;min-height:220px;max-height:min(66dvh,640px);padding:12px;scrollbar-width:thin;scrollbar-color:var(--gold-dim) transparent}
+  @media (max-width:900px){#scroller{max-height:340px}}
+  #scroller::-webkit-scrollbar{width:6px}
+  #scroller::-webkit-scrollbar-thumb{background:var(--gold-dim);border-radius:99px}
+  .row{
+    display:flex;gap:12px;align-items:center;padding:13px 14px;border-radius:14px;margin-bottom:9px;
+    background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--panel2);border:1px solid #262218;
+  }
+  .row .d{
+    flex:0 0 auto;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;
+    font-family:Anton,sans-serif;color:#171204;background:linear-gradient(180deg,var(--gold2),var(--gold));font-size:15px;
+  }
+  .row b{display:block;font-size:14.5px;line-height:1.25}
+  .row small{color:var(--muted);font-weight:600;font-size:12.5px;line-height:1.35;display:block;margin-top:2px}
+  .panel footer{padding:12px;border-top:1px solid var(--line);display:flex;gap:9px}
+  .panel footer .btn{flex:1;justify-content:center;padding:0 10px}
+
+  /* ---------- mode switch ---------- */
+  .modes{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+  .seg{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
+  .seg button{
+    border:0;background:transparent;color:var(--muted);font-weight:800;font-size:13.5px;
+    padding:0 16px;border-radius:999px;min-height:40px;transition:.2s;white-space:nowrap;
+  }
+  .seg button[aria-pressed="true"]{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#171204;box-shadow:0 6px 18px rgba(232,185,60,.35)}
+  .modes .modehint{color:var(--muted);font-size:13px;font-weight:600}
+  .modes .modehint b{color:var(--gold2)}
+  @media (max-width:560px){.seg{width:100%} .seg button{flex:1;padding:0 6px;font-size:12.5px}}
+
+  /* ---------- hand portal ---------- */
+  #portal{
+    position:absolute;left:0;top:0;width:100px;height:100px;z-index:15;pointer-events:none;
+    transform-origin:0 0;display:none;will-change:transform;
+  }
+  .stage[data-mode="portal"] #portal{display:block}
+  .stage[data-mode="portal"] .card{opacity:.32}
+  .stage[data-mode="portal"] #pointer{opacity:.35}
+  .panel.focus{border-color:var(--gold);box-shadow:0 0 30px rgba(232,185,60,.35)}
+  #portal .face{
+    position:absolute;inset:0;border-radius:6px;overflow:hidden;
+    border:2px solid var(--gold2);
+    box-shadow:0 0 34px rgba(232,185,60,.8),inset 0 0 26px rgba(232,185,60,.45);
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px),
+      linear-gradient(115deg,#0a0906 0%,#3a2c07 28%,#e8b93c 50%,#3a2c07 72%,#0a0906 100%);
+    background-size:auto,260% 260%;
+    animation:portalFlow 3.2s ease-in-out infinite alternate;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;
+  }
+  @keyframes portalFlow{from{background-position:0 0,0% 50%}to{background-position:0 0,100% 50%}}
+  #portal .face::after{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(60% 55% at 50% 42%, rgba(255,246,216,.5), transparent 70%);
+    animation:portalPulse 1.8s ease-in-out infinite alternate;
+  }
+  @keyframes portalPulse{from{opacity:.35}to{opacity:.95}}
+  #portal .plabel{position:relative;z-index:1;font-family:"JetBrains Mono",monospace;font-size:6.5px;letter-spacing:.34em;color:#fff3cf;text-transform:uppercase;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+  #portal .pbig{position:relative;z-index:1;font-family:Anton,sans-serif;font-size:25px;line-height:1;letter-spacing:.05em;color:#fff8e2;text-shadow:0 2px 10px rgba(0,0,0,.75),0 0 18px rgba(232,185,60,.9)}
+  #portal .psub{position:relative;z-index:1;font-size:7px;font-weight:800;letter-spacing:.18em;color:#ffe9a3;text-transform:uppercase;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+  #portal .pring{position:absolute;left:50%;top:50%;width:74px;height:74px;margin:-37px;border-radius:50%;z-index:0;
+    border:2px dashed rgba(255,243,207,.85);animation:spin 6s linear infinite}
+  #portal .pring.r2{width:54px;height:54px;margin:-27px;border-style:solid;border-color:transparent;
+    border-top-color:var(--cyan);border-bottom-color:rgba(110,231,255,.6);animation:spinRev 3.6s linear infinite}
+  .cornerdot{
+    position:absolute;left:0;top:0;width:16px;height:16px;margin:-8px;border-radius:50%;z-index:16;pointer-events:none;display:none;will-change:transform;
+    background:radial-gradient(circle at 35% 35%,#fff6d8,var(--gold) 60%,#a87e14);
+    box-shadow:0 0 18px rgba(232,185,60,.95);border:2px solid #fff3cf;
+  }
+  .stage[data-mode="portal"] .cornerdot{display:block}
+  .fps{
+    position:absolute;top:14px;right:16px;z-index:36;pointer-events:none;
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:700;letter-spacing:.14em;
+    color:var(--gold2);background:rgba(0,0,0,.5);border:1px solid rgba(232,185,60,.3);
+    padding:6px 11px;border-radius:99px;white-space:nowrap;
+  }
+  .fps b{color:var(--green);font-weight:700}
+
+  /* ---------- VR HUD layer ---------- */
+  .gridfloor{position:absolute;left:-30%;right:-30%;bottom:-6%;height:46%;z-index:0;pointer-events:none;opacity:.55;
+    background:linear-gradient(rgba(110,231,255,.20) 1px,transparent 1px),linear-gradient(90deg,rgba(232,185,60,.22) 1px,transparent 1px);
+    background-size:46px 46px;transform:rotateX(64deg);transform-origin:50% 100%;
+    -webkit-mask-image:linear-gradient(180deg,transparent,#000 45%);mask-image:linear-gradient(180deg,transparent,#000 45%);
+    animation:floorMove 2.6s linear infinite}
+  @keyframes floorMove{to{background-position:0 46px,0 0}}
+  .vignette{position:absolute;inset:0;z-index:2;pointer-events:none;
+    background:radial-gradient(ellipse 72% 64% at 50% 44%,transparent 52%,rgba(0,0,0,.62) 100%),
+               linear-gradient(180deg,rgba(0,0,0,.42),transparent 22%,transparent 74%,rgba(0,0,0,.55))}
+  .scanlines{position:absolute;inset:0;z-index:28;pointer-events:none;opacity:.32;
+    background:repeating-linear-gradient(0deg,rgba(110,231,255,.05) 0 1px,transparent 1px 4px)}
+  .scanbar{position:absolute;left:0;right:0;top:-12%;height:12%;z-index:29;pointer-events:none;
+    background:linear-gradient(180deg,transparent,rgba(110,231,255,.13),rgba(232,185,60,.16),transparent);
+    animation:scanMove 5.5s ease-in-out infinite}
+  @keyframes scanMove{0%,100%{top:-12%}50%{top:102%}}
+  #fx{position:absolute;inset:0;width:100%;height:100%;z-index:33;pointer-events:none}
+  .hudtl{position:absolute;top:16px;left:58px;z-index:36;pointer-events:none;font-family:Anton,sans-serif;
+    font-size:19px;letter-spacing:.14em;color:var(--gold2);text-shadow:0 0 14px rgba(232,185,60,.7)}
+  .hudtl span{color:var(--cyan);font-size:12px;letter-spacing:.3em;text-shadow:0 0 12px rgba(110,231,255,.8)}
+  .hudtl small{display:block;font-family:"JetBrains Mono",monospace;font-size:9.5px;letter-spacing:.26em;color:#cfeeff;margin-top:3px}
+  .hudbl,.hudbr{position:absolute;bottom:16px;z-index:36;pointer-events:none;font-family:"JetBrains Mono",monospace;
+    font-size:10.5px;font-weight:700;letter-spacing:.16em;color:#cfeeff;background:rgba(0,0,0,.42);
+    border:1px solid rgba(110,231,255,.35);padding:6px 11px;border-radius:99px;white-space:nowrap}
+  .hudbl{left:16px;bottom:112px}.hudbr{right:16px;bottom:112px;color:var(--gold2);border-color:rgba(232,185,60,.4)}
+  @media (max-width:640px){.hudtl{left:16px;top:52px;font-size:15px}.hudbl{left:14px;bottom:98px}.hudbr{right:14px;bottom:98px}}
+  .handring{position:absolute;left:0;top:0;z-index:18;pointer-events:none;opacity:0;will-change:transform,opacity}
+  .handring i{position:absolute;inset:0;border-radius:50%;border:2px dashed rgba(232,185,60,.9);
+    box-shadow:0 0 26px rgba(232,185,60,.55),inset 0 0 22px rgba(110,231,255,.25);animation:spin 7s linear infinite}
+  .handring::before{content:"";position:absolute;inset:11%;border-radius:50%;
+    border:2px solid transparent;border-top-color:var(--cyan);border-bottom-color:rgba(110,231,255,.55);
+    animation:spinRev 4.2s linear infinite;filter:drop-shadow(0 0 8px rgba(110,231,255,.8))}
+  .handring::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#fff,var(--cyan) 65%);box-shadow:0 0 16px var(--cyan)}
+  .handring.r2 i{border-color:rgba(110,231,255,.9);animation:spinRev 7s linear infinite}
+  .handring.r2::before{border-top-color:var(--gold2);border-bottom-color:rgba(232,185,60,.55);animation:spin 4.2s linear infinite}
+  @keyframes spinRev{to{rotate:-360deg}}
+  #pointer .powerarc{position:absolute;inset:-13px;border-radius:50%;pointer-events:none;
+    background:conic-gradient(var(--cyan) calc(var(--p,0)*1%),rgba(110,231,255,.12) 0);
+    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
+    mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
+    filter:drop-shadow(0 0 8px rgba(110,231,255,.75))}
+  .camprompt{position:absolute;left:50%;bottom:126px;transform:translateX(-50%);z-index:37;white-space:nowrap;
+    border:1px solid rgba(232,185,60,.7);background:rgba(10,9,6,.72);color:var(--gold2);font-weight:800;font-size:13.5px;
+    padding:0 20px;border-radius:999px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    box-shadow:0 0 28px rgba(232,185,60,.35);animation:promptFloat 2.4s ease-in-out infinite}
+  .camprompt[hidden]{display:none}
+  @keyframes promptFloat{50%{transform:translateX(-50%) translateY(-5px)}}
+  .boot{position:absolute;inset:0;z-index:40;pointer-events:none;display:grid;place-items:center;opacity:0;transition:opacity .5s}
+  .boot.show{opacity:1}
+  .bootbox{text-align:center;font-family:"JetBrains Mono",monospace;padding:22px 30px;border-radius:18px;
+    background:rgba(4,6,10,.55);border:1px solid rgba(110,231,255,.4);box-shadow:0 0 44px rgba(110,231,255,.25);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .bootbox .b1{font-family:Anton,sans-serif;font-size:clamp(30px,6vw,52px);letter-spacing:.12em;color:var(--gold2);
+    text-shadow:0 0 24px rgba(232,185,60,.8)}
+  .bootbox .b1 span{color:var(--cyan);text-shadow:0 0 24px rgba(110,231,255,.9)}
+  .bootbox div{font-size:11.5px;font-weight:700;letter-spacing:.3em;color:#cfeeff;margin-top:8px;opacity:0;animation:bootLine .5s forwards}
+  @keyframes bootLine{to{opacity:1}}
+  .stage:fullscreen{height:100%;min-height:0;border-radius:0}
+  .meter .fill{background:repeating-linear-gradient(90deg,var(--gold) 0 10px,var(--cyan) 10px 13px);box-shadow:0 0 14px rgba(110,231,255,.6)}
+
+  /* ---------- Vision-style floating app dock ---------- */
+  .dock{
+    position:absolute;left:50%;bottom:16px;z-index:32;transform:translateX(-50%);
+    display:flex;align-items:flex-end;gap:clamp(5px,1.4vw,13px);
+    padding:12px clamp(10px,2vw,18px) 9px;border-radius:30px;
+    background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.06) 55%,rgba(10,14,20,.34));
+    border:1px solid rgba(255,255,255,.34);
+    -webkit-backdrop-filter:blur(22px) saturate(175%);backdrop-filter:blur(22px) saturate(175%);
+    box-shadow:0 26px 54px rgba(0,0,0,.58),0 4px 14px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.12);
+    will-change:transform;
+  }
+  .dock::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:radial-gradient(70% 90% at 50% 0%,rgba(255,255,255,.20),transparent 65%)}
+  .app{
+    position:relative;border:0;background:transparent;padding:0;min-height:0;color:#fff;
+    display:flex;flex-direction:column;align-items:center;gap:5px;will-change:transform;
+    font-family:Archivo,system-ui,sans-serif;
+  }
+  .app .tile{
+    width:clamp(35px,8.6vw,56px);height:clamp(35px,8.6vw,56px);border-radius:29%;
+    display:grid;place-items:center;position:relative;overflow:hidden;
+    border:1px solid rgba(255,255,255,.42);
+    box-shadow:0 13px 26px rgba(0,0,0,.48),0 3px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.65),inset 0 -10px 18px rgba(0,0,0,.22);
+  }
+  .app .tile::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.34),transparent 46%)}
+  .app svg{width:62%;height:62%;position:relative;z-index:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+  .app .lbl{font-size:9.5px;font-weight:700;letter-spacing:.02em;color:rgba(255,255,255,.94);
+    text-shadow:0 1px 5px rgba(0,0,0,.85);white-space:nowrap;line-height:1}
+  .app.hot .lbl{color:#fff}
+  .app .dotmark{position:absolute;bottom:-3px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;
+    background:#fff;box-shadow:0 0 7px #fff;opacity:0;transition:opacity .25s}
+  .app.open-app .dotmark{opacity:1}
+  .tile.yt{background:linear-gradient(160deg,#ff6a5e,#e62117 58%,#a80f08)}
+  .tile.ig{background:linear-gradient(155deg,#ffd45e 0%,#ff7a45 30%,#e1306c 58%,#833ab4 100%)}
+  .tile.camapp{background:linear-gradient(160deg,#f4f7fa,#aeb9c6 60%,#77869a)}
+  .tile.mus{background:linear-gradient(160deg,#ff8fb3,#fa2d55 58%,#b3123a)}
+  .tile.files{background:linear-gradient(160deg,#8fd8ff,#2f9df4 58%,#1268c4)}
+  .tile.set{background:linear-gradient(160deg,#d7dde6,#8b96a5 58%,#59636f)}
+  .tile.anish{background:linear-gradient(160deg,#3a2c07,#171204 62%,#000);border-color:rgba(232,185,60,.75)}
+  .tile.anish b{font-family:Anton,sans-serif;font-weight:400;font-size:clamp(20px,4.6vw,32px);color:var(--gold2);
+    text-shadow:0 0 16px rgba(232,185,60,.9);position:relative;z-index:1;line-height:1}
+  .tile.kira{background:linear-gradient(160deg,#ffd7e8,#ff8fc0 55%,#c94f92)}
+  .tile.kira b{font-family:Anton,sans-serif;font-weight:400;font-size:clamp(19px,4.4vw,30px);color:#fff;
+    text-shadow:0 2px 9px rgba(160,30,95,.75);position:relative;z-index:1;line-height:1}
+  @media (max-width:560px){
+    .dock{bottom:12px;border-radius:24px;padding:9px 9px 8px}
+    .app .lbl{display:none}
+    .app.hot .lbl{display:block;position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);
+      background:rgba(12,14,18,.72);border:1px solid rgba(255,255,255,.3);padding:5px 10px;border-radius:99px;
+      -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:10.5px}
+  }
+
+  /* floating glass app window */
+  .appwin{
+    position:absolute;z-index:34;width:min(430px,88%);border-radius:26px;overflow:hidden;
+    background:linear-gradient(165deg,rgba(255,255,255,.20),rgba(255,255,255,.07) 45%,rgba(8,12,18,.46));
+    border:1px solid rgba(255,255,255,.38);
+    -webkit-backdrop-filter:blur(26px) saturate(175%);backdrop-filter:blur(26px) saturate(175%);
+    box-shadow:0 38px 80px rgba(0,0,0,.66),0 8px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.55);
+    opacity:0;pointer-events:none;transform:translateY(26px) scale(.84);
+    transition:opacity .34s ease,transform .42s cubic-bezier(.2,1.35,.35,1);will-change:transform,left,top;
+  }
+  .appwin.open{opacity:1;pointer-events:auto;transform:translateY(0) scale(1)}
+  .winInner{transform-style:preserve-3d;will-change:transform}
+  .winbar{display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:grab;
+    border-bottom:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06)}
+  .winbar:active{cursor:grabbing}
+  .winbar .mini{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:0 0 auto;
+    border:1px solid rgba(255,255,255,.4);box-shadow:0 6px 14px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.6)}
+  .winbar .mini svg{width:66%;height:66%}
+  .winbar .mini b{font-family:Anton,sans-serif;font-weight:400;font-size:17px;color:var(--gold2);line-height:1}
+  .winbar .mini.kira b{color:#fff}
+  .winbar h3{margin:0;font-size:16px;font-weight:800;letter-spacing:.01em;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+  .winbar small{display:block;font-size:11px;font-weight:700;color:rgba(255,255,255,.72);margin-top:1px}
+  .winclose{margin-left:auto;width:32px;height:32px;min-height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.35);
+    background:rgba(0,0,0,.34);color:#fff;font-size:15px;font-weight:800;display:grid;place-items:center;padding:0;line-height:1}
+  .winclose:hover{background:rgba(255,90,78,.75)}
+  .winbody{padding:16px;color:#fff;max-height:min(40dvh,340px);overflow-y:auto;scrollbar-width:thin}
+  .winbody .hero{border-radius:16px;padding:18px;position:relative;overflow:hidden;
+    border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 14px 30px rgba(0,0,0,.4)}
+  .winbody .hero b{font-family:Anton,sans-serif;font-weight:400;font-size:27px;letter-spacing:.03em;display:block;line-height:1.05;text-transform:uppercase}
+  .winbody .hero span{font-size:12.5px;font-weight:700;color:rgba(255,255,255,.85);display:block;margin-top:6px;line-height:1.45}
+  .winbody .wrow{display:flex;align-items:center;gap:12px;padding:11px 12px;margin-top:9px;border-radius:14px;
+    background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16)}
+  .winbody .wrow .ic{width:38px;height:38px;border-radius:11px;flex:0 0 auto;display:grid;place-items:center;
+    font-family:Anton,sans-serif;font-size:14px;color:#fff;border:1px solid rgba(255,255,255,.32);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 7px 16px rgba(0,0,0,.35)}
+  .winbody .wrow b{font-size:13.5px;display:block;line-height:1.3}
+  .winbody .wrow small{font-size:11.5px;font-weight:600;color:rgba(255,255,255,.7);display:block;margin-top:1px}
+  .winbody .wrow .val{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;color:var(--gold2);white-space:nowrap}
+  .winbody .prog{height:7px;border-radius:99px;background:rgba(255,255,255,.22);margin-top:14px;overflow:hidden}
+  .winbody .prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#fff,rgba(255,255,255,.65))}
+  .winbody .bubble{max-width:82%;padding:10px 13px;border-radius:17px;font-size:13px;font-weight:600;line-height:1.45;margin-top:9px;
+    background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18)}
+  .winbody .bubble.me{margin-left:auto;background:linear-gradient(160deg,rgba(232,185,60,.9),rgba(184,132,20,.9));color:#1c1402}
+  .winbody .gridtiles{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:12px}
+  .winbody .gtile{aspect-ratio:1;border-radius:14px;border:1px solid rgba(255,255,255,.3);display:grid;place-items:center;
+    font-family:Anton,sans-serif;font-size:15px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 22px rgba(0,0,0,.38)}
+
+  /* ---------- legend ---------- */
+  .legend{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  @media (max-width:900px){.legend{grid-template-columns:repeat(2,1fr)}}
+  .legend .item{
+    border:1px solid var(--line);border-radius:16px;padding:13px 14px;background:var(--panel);
+    display:flex;gap:11px;align-items:flex-start;
+  }
+  .legend .ic{font-size:24px;line-height:1.1;flex:0 0 auto}
+  .legend b{display:block;font-size:14px}
+  .legend span{color:var(--muted);font-size:12.5px;font-weight:600;line-height:1.4;display:block;margin-top:2px}
+  .note{color:var(--muted);font-size:13px;font-weight:600;line-height:1.55;margin:14px 2px 0}
+  .note b{color:var(--gold2)}
+  .toast{
+    position:fixed;left:50%;bottom:calc(20px + var(--bottom));transform:translate(-50%,20px);z-index:60;
+    background:#1c1910;border:1px solid var(--gold-dim);color:var(--text);font-weight:700;font-size:14px;
+    padding:12px 18px;border-radius:999px;box-shadow:0 18px 44px rgba(0,0,0,.7);opacity:0;pointer-events:none;transition:.3s;max-width:92vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- PHONE MODE: portrait, ek haath, bade button, saaf screen ---------- */
+  .phonehint{display:none}
+  body.phone-mode .wrap{max-width:100%;padding:10px 10px 6px}
+  body.phone-mode .top{flex-direction:column;align-items:stretch;gap:10px;margin-bottom:10px}
+  body.phone-mode .brand{gap:10px}
+  body.phone-mode .brand .mark{width:40px;height:40px;font-size:20px;border-radius:11px}
+  body.phone-mode .brand h1{font-size:21px}
+  body.phone-mode .brand p{display:none}
+  body.phone-mode .controls{gap:9px}
+  body.phone-mode .btn{min-height:56px;font-size:15.5px;padding:0 16px;justify-content:center}
+  body.phone-mode #startBtn,body.phone-mode #stopBtn{flex:1 1 100%;font-size:17px;min-height:60px}
+  body.phone-mode #fsBtn,body.phone-mode #phoneBtn{flex:1 1 0}
+  body.phone-mode #nextBtn,body.phone-mode #resetBtn{display:none}
+  body.phone-mode .hud{margin-bottom:10px}
+  body.phone-mode .status{padding:8px 14px;gap:12px;border-radius:16px}
+  body.phone-mode .status .glyph{font-size:26px}
+  body.phone-mode .status .gesture{font-size:22px}
+  body.phone-mode .status .hint{font-size:12px}
+  body.phone-mode .meter{display:none}
+  body.phone-mode .modes{margin-bottom:10px;gap:8px}
+  body.phone-mode .modes .modehint,body.phone-mode .modes .seg[aria-label="Webcam preview size"]{display:none}
+  body.phone-mode .seg{width:100%}
+  body.phone-mode .seg button{flex:1;min-height:52px;font-size:15px;padding:0 8px}
+  body.phone-mode [data-mode-btn="portal"]{display:none}
+  body.phone-mode .grid{grid-template-columns:minmax(0,1fr)}
+  body.phone-mode .panel{display:none}
+  body.phone-mode .legend,body.phone-mode .note{display:none}
+  body.phone-mode .stage{height:calc(100dvh - 398px);min-height:500px;border-radius:22px}
+  body.phone-mode .rec,body.phone-mode .fps,body.phone-mode .hudtl,
+  body.phone-mode .hudbl,body.phone-mode .hudbr{display:none}
+  body.phone-mode .watermark{font-size:56px;bottom:202px}
+  body.phone-mode .phonehint{
+    display:block;position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:31;
+    width:max-content;max-width:92%;text-align:center;pointer-events:none;
+    font-size:13px;font-weight:800;line-height:1.4;color:var(--gold2);
+    background:rgba(10,9,6,.68);border:1px solid rgba(232,185,60,.55);border-radius:18px;
+    padding:9px 14px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    box-shadow:0 10px 28px rgba(0,0,0,.5);
+  }
+  /* cards simplified: teen chhote panel ek arc me, beech khaali */
+  body.phone-mode .card{width:min(31.5vw,150px);padding:11px;border-radius:16px}
+  body.phone-mode .card .foot{display:none}
+  body.phone-mode .card .kicker{font-size:8px;letter-spacing:.18em}
+  body.phone-mode .card .num{top:8px;right:10px;font-size:10px}
+  body.phone-mode .card[data-card="0"] .big,body.phone-mode .card[data-card="2"] .big{font-size:27px}
+  body.phone-mode .card[data-card="1"] .big{font-size:15px;letter-spacing:0}
+  /* bada floating dock: 4 x 2 grid, label hamesha dikhe */
+  body.phone-mode .dock{
+    display:grid;grid-template-columns:repeat(4,1fr);justify-items:center;
+    width:min(94%,392px);gap:13px 14px;padding:15px 16px 13px;border-radius:34px;
+    bottom:calc(12px + var(--bottom));
+  }
+  body.phone-mode .app{gap:6px}
+  body.phone-mode .app .tile{width:60px;height:60px;border-radius:30%}
+  body.phone-mode .app .lbl{display:block;position:static;transform:none;background:none;border:0;
+    padding:0;font-size:10.5px;-webkit-backdrop-filter:none;backdrop-filter:none}
+  body.phone-mode .tile.anish b{font-size:31px}
+  body.phone-mode .tile.kira b{font-size:29px}
+  body.phone-mode .appwin{width:min(430px,93%);border-radius:24px}
+  body.phone-mode .winbody{max-height:44dvh}
+  body.phone-mode .winclose{width:44px;height:44px;min-height:44px;font-size:17px}
+  body.phone-mode #pointer{width:74px;height:74px;margin:-37px 0 0 -37px}
+  body.phone-mode .camprompt{
+    z-index:31;bottom:222px;white-space:normal;width:max-content;max-width:88%;text-align:center;
+    min-height:58px;font-size:15.5px;line-height:1.35;padding:10px 20px;border-radius:22px;
+  }
+  body.phone-mode .cam .camlabel{display:none}
+  body.phone-mode .bootbox{padding:18px 20px;max-width:88vw}
+  @media (orientation:landscape){
+    body.phone-mode .stage{height:84dvh;min-height:430px}
+    body.phone-mode .dock{display:flex;width:auto;gap:9px;padding:11px 14px 9px}
+    body.phone-mode .app .tile{width:54px;height:54px}
+    body.phone-mode .camprompt{bottom:132px}
+    body.phone-mode .watermark{bottom:118px}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="brand">
+      <div class="mark">A</div>
+      <div>
+        <h1>ANISH <em>Reality, Edited.</em></h1>
+        <p>ANISH OS · VR Gesture HUD — webcam ke andar 3D duniya, screen ungli par chalti hai.</p>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="startBtn" type="button"><span class="dot" id="camDot"></span>📷 Camera Start Karo</button>
+      <button class="btn" id="stopBtn" type="button" hidden>⏹ Camera Band</button>
+      <button class="btn" id="fsBtn" type="button">⛶ VR Fullscreen</button>
+      <button class="btn" id="phoneBtn" type="button" aria-pressed="false">📱 Phone Mode</button>
+      <button class="btn" id="nextBtn" type="button">➡ Next Card</button>
+      <button class="btn" id="resetBtn" type="button">↺ Reset</button>
+    </div>
+  </div>
+
+  <div class="hud">
+    <div class="status" aria-live="polite">
+      <div class="glyph" id="glyph">🖱️</div>
+      <div style="min-width:0">
+        <div class="label">Gesture Status</div>
+        <div class="gesture" id="gestureLabel">MOUSE MODE</div>
+        <div class="hint" id="gestureHint">Camera start karo, ya mouse / touch se card drag karke dekho.</div>
+      </div>
+    </div>
+    <div class="meter">
+      <div class="label"><span id="meterLabel">⚡ Gesture Power</span><span id="pinchPct">0%</span></div>
+      <div class="bar"><div class="fill" id="pinchFill"></div></div>
+      <div class="sub" id="handState">Haath camera me nahi hai</div>
+    </div>
+  </div>
+
+  <div class="modes">
+    <div class="seg" role="group" aria-label="Mode chuno">
+      <button type="button" data-mode-btn="cards" aria-pressed="true">🃏 Cards</button>
+      <button type="button" data-mode-btn="pointer" aria-pressed="false">☝️ Pointer + Scroll</button>
+      <button type="button" data-mode-btn="portal" aria-pressed="false">🙌 Hand Portal</button>
+    </div>
+    <div class="modehint" id="modeHint"><b>Cards mode:</b> pinch karke ANISH / HEYYANIXX / DAY 1 card kheecho.</div>
+    <div class="modehint" style="margin-left:auto">📷 Webcam size:</div>
+    <div class="seg" role="group" aria-label="Webcam preview size">
+      <button type="button" data-cam-btn="small" aria-pressed="false">Chhota</button>
+      <button type="button" data-cam-btn="big" aria-pressed="false">Bada</button>
+      <button type="button" data-cam-btn="full" aria-pressed="true">VR Full</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="stage" id="stage" data-mode="cards" aria-label="Gesture stage">
+      <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+      <div class="rec"><i></i> ANISH OS · VR HUD LIVE</div>
+      <div class="fps" id="fpsMeter" aria-hidden="true">⚡ <b>--</b> FPS</div>
+      <div class="gridfloor"></div>
+      <div class="vignette"></div>
+      <div class="watermark">ANISH</div>
+      <div class="hudtl">ANISH <span>OS</span><small id="hudSys">SYSTEM READY · CAMERA OFF</small></div>
+      <div class="hudbl" id="hudCoords">X 0000 · Y 0000</div>
+      <div class="hudbr" id="hudDepth">DEPTH -- · POWER 0%</div>
+
+      <article class="card active" data-card="0">
+        <div class="num">01</div>
+        <div class="kicker">The Name</div>
+        <div>
+          <div class="big">AN<span>ISH</span></div>
+          <div class="foot" style="margin-top:10px">Log category yaad rakhte hain.<br>Main naam yaad karwaunga.</div>
+        </div>
+        <div class="kicker" style="color:var(--gold)">Pinch karke kheecho</div>
+      </article>
+
+      <article class="card" data-card="1">
+        <div class="num">02</div>
+        <div class="kicker">The Studio</div>
+        <div>
+          <div class="big">HEYY<span>ANIXX</span></div>
+          <div class="foot" style="margin-top:10px">Typography · 3D Motion<br>AI Edit · Reality, Edited.</div>
+        </div>
+        <div class="kicker" style="color:var(--gold)">Pinch = Drag</div>
+      </article>
+
+      <article class="card" data-card="2">
+        <div class="num">03</div>
+        <div class="kicker">The Mission</div>
+        <div>
+          <div class="big">DAY <span>1</span></div>
+          <div class="foot" style="margin-top:10px">90 din. Roz ek video.<br>Koi niche nahi — sirf naam.</div>
+        </div>
+        <div class="kicker" style="color:var(--gold)">Day 1 / 90</div>
+      </article>
+
+      <div id="portal" aria-hidden="true">
+        <div class="face">
+          <div class="pring"></div><div class="pring r2"></div>
+          <div class="plabel">✦ Hand Portal ✦</div>
+          <div class="pbig">ANISH</div>
+          <div class="psub">Reality, Edited.</div>
+        </div>
+      </div>
+      <div class="cornerdot" aria-hidden="true"></div>
+      <div class="cornerdot" aria-hidden="true"></div>
+      <div class="cornerdot" aria-hidden="true"></div>
+      <div class="cornerdot" aria-hidden="true"></div>
+
+      <div class="handring" id="ring0" aria-hidden="true"><i></i></div>
+      <div class="handring r2" id="ring1" aria-hidden="true"><i></i></div>
+      <canvas id="fx" aria-hidden="true"></canvas>
+      <div class="scanlines"></div><div class="scanbar"></div>
+
+      <div class="appwin" id="appWin" role="dialog" aria-label="App window" aria-hidden="true">
+        <div class="winInner" id="winInner">
+          <div class="winbar" id="winBar">
+            <div class="mini" id="winMini"></div>
+            <div><h3 id="winTitle">App</h3><small id="winSub"></small></div>
+            <button class="winclose" id="winClose" type="button" aria-label="Window band karo">✕</button>
+          </div>
+          <div class="winbody" id="winBody"></div>
+        </div>
+      </div>
+
+      <nav class="dock" id="dock" aria-label="Floating apps">
+        <button class="app" type="button" data-app="youtube" aria-label="YouTube kholo">
+          <span class="tile yt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 7.2v9.6c0 .8.9 1.3 1.6.9l7.6-4.8c.6-.4.6-1.4 0-1.8L11.1 6.3c-.7-.4-1.6.1-1.6.9Z" fill="#fff"/></svg></span>
+          <span class="lbl">YouTube</span><span class="dotmark"></span>
+        </button>
+        <button class="app" type="button" data-app="instagram" aria-label="Instagram kholo">
+          <span class="tile ig"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" aria-hidden="true"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="4.8"/><circle cx="12" cy="12" r="3.9"/><circle cx="17.1" cy="6.9" r="1.15" fill="#fff" stroke="none"/></svg></span>
+          <span class="lbl">Instagram</span><span class="dotmark"></span>
+        </button>
+        <button class="app" type="button" data-app="camera" aria-label="Camera kholo">
+          <span class="tile camapp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 5.2 9.6 3.4h4.8l1.4 1.8h2.5a2.7 2.7 0 0 1 2.7 2.7v9.2a2.7 2.7 0 0 1-2.7 2.7H5.7A2.7 2.7 0 0 1 3 17.1V7.9a2.7 2.7 0 0 1 2.7-2.7h2.5Z" fill="#2b3644"/><circle cx="12" cy="12.6" r="3.7" fill="#dfe9f4"/><circle cx="12" cy="12.6" r="2.1" fill="#3d5a78"/></svg></span>
+          <span class="lbl">Camera</span><span class="dotmark"></span>
+        </button>
+        <button class="app" type="button" data-app="music" aria-label="Music kholo">
+          <span class="tile mus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 18.6V6.1c0-.6.4-1.1 1-1.3l7.4-1.8c.7-.2 1.4.4 1.4 1.1v11.3c0 1.7-1.5 3.1-3.4 3.1-1.8 0-3.3-1.3-3.3-3s1.5-3 3.3-3c.5 0 1 .1 1.4.3V7.4L12.4 8.7v10.7c0 1.7-1.5 3.1-3.4 3.1-1.8 0-3.3-1.3-3.3-3s1.5-3 3.3-3c.3 0 .7 0 1 .2Z" fill="#fff"/></svg></span>
+          <span class="lbl">Music</span><span class="dotmark"></span>
+        </button>
+        <button class="app" type="button" data-app="files" aria-label="Files kholo">
+          <span class="tile files"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.4A1.9 1.9 0 0 1 4.9 4.5h4.3c.5 0 1 .2 1.3.6l1.6 1.8h7A1.9 1.9 0 0 1 21 8.8v8.3a1.9 1.9 0 0 1-1.9 1.9H4.9A1.9 1.9 0 0 1 3 17.1V6.4Z" fill="#fff" opacity=".96"/><path d="M3 9.2h18v7.9a1.9 1.9 0 0 1-1.9 1.9H4.9A1.9 1.9 0 0 1 3 17.1V9.2Z" fill="#bfe6ff"/></svg></span>
+          <span class="lbl">Files</span><span class="dotmark"></span>
+        </button>
+        <button class="app" type="button" data-app="settings" aria-label="Settings kholo">
+          <span class="tile set"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 3.4v3M12 17.6v3M3.4 12h3M17.6 12h3M5.9 5.9l2.1 2.1M16 16l2.1 2.1M18.1 5.9 16 8M8 16l-2.1 2.1"/><circle cx="12" cy="12" r="3.2" fill="#fff" stroke="none"/></svg></span>
+          <span class="lbl">Settings</span><span class="dotmark"></span>
+        </button>
+        <button class="app" type="button" data-app="anish" aria-label="ANISH kholo">
+          <span class="tile anish"><b>A</b></span>
+          <span class="lbl">ANISH</span><span class="dotmark"></span>
+        </button>
+        <button class="app" type="button" data-app="kira" aria-label="Kira kholo">
+          <span class="tile kira"><b>K</b></span>
+          <span class="lbl">Kira</span><span class="dotmark"></span>
+        </button>
+      </nav>
+
+      <div id="pointer" aria-hidden="true"><div class="powerarc"></div><div class="ring"></div><div class="core"></div></div>
+      <div class="phonehint" id="phoneHint">📱 Phone ko stand par rakho, ek haath camera ke saamne — 1 ungli pointer, pinch = click / drag</div>
+      <button class="camprompt" id="camPrompt" type="button">📷 Camera Start Karo — VR HUD ON hoga</button>
+      <div class="boot" id="boot" aria-hidden="true"><div class="bootbox">
+        <div class="b1" style="opacity:1;animation:none">ANISH <span>OS</span></div>
+        <div style="animation-delay:.25s">VR HUD ONLINE</div>
+        <div style="animation-delay:.55s">HAND TRACKING READY · 42 POINTS</div>
+        <div style="animation-delay:.85s">HAATH DIKHAO — SCREEN TUMHARI HAI</div>
+      </div></div>
+
+      <div class="cam" id="camBox" data-size="full">
+        <video id="video" playsinline muted></video>
+        <canvas id="skeleton"></canvas>
+        <div class="off">📷<br>Camera band hai<br><span style="font-weight:600">Upar wala gold button dabao</span></div>
+        <div class="camlabel" id="camLabel">Cam Off</div>
+      </div>
+    </section>
+
+    <aside class="panel" id="scrollPanel" aria-label="Scroll demo panel">
+      <header>
+        <h2>90 Days <span>Scroll Demo</span></h2>
+        <div class="tag">3 ungli =<br>scroll</div>
+      </header>
+      <div id="scroller" tabindex="0"></div>
+      <footer>
+        <button class="btn" id="scrollUp" type="button">⬆ Upar</button>
+        <button class="btn" id="scrollDown" type="button">⬇ Neeche</button>
+      </footer>
+    </aside>
+  </div>
+
+  <div class="legend">
+    <div class="item"><div class="ic">☝️</div><div><b>1 Ungli = Pointer</b><span>Index finger ghumao, gold pointer + light trail chalega. Haath camera ke paas lao — card bada hoga (depth).</span></div></div>
+    <div class="item"><div class="ic">🤏</div><div><b>Pinch = Click / Drag</b><span>Angutha + index chipkao. Card par pinch = card kheecho.</span></div></div>
+    <div class="item"><div class="ic">🖖</div><div><b>3 Ungli = Scroll</b><span>Teen ungli uthao, haath upar-neeche karo, panel scroll hoga.</span></div></div>
+    <div class="item"><div class="ic">🖐️</div><div><b>Khuli Hatheli = Next</b><span>Open palm dikhao, agla card highlight hoga.</span></div></div>
+    <div class="item"><div class="ic">✊</div><div><b>Mutthi = Reset</b><span>Fist banao, saare card wapas apni jagah par.</span></div></div>
+    <div class="item"><div class="ic">🙌</div><div><b>Do Haath = Hand Portal</b><span>Portal mode me dono haath dikhao — index + anguthe ke beech ANISH panel stretch hoga.</span></div></div>
+  </div>
+
+  <p class="note"><b>Floating Dock:</b> neeche Vision-style glass dock hai — pointer / ungli icon ke paas lao, icon bada hoga; <b>pinch ya click</b> karte hi us app ki floating glass window khul jayegi (YouTube, Instagram, Camera, Music, Files, Settings, ANISH, Kira). Window ko title bar se pinch karke kheech sakte ho, ✕ se band hogi.</p>
+  <p class="note"><b>Privacy pakki:</b> camera ki video kahin record ya upload nahi hoti — hand tracking sirf tumhare browser ke andar chalti hai (MediaPipe Hands). Camera na mile to mouse / touch se bhi sab chalega: card drag karo, click par gold ripple aayega.</p>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var stage = document.getElementById('stage');
+  var pointerEl = document.getElementById('pointer');
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
+  var scroller = document.getElementById('scroller');
+  var gestureLabel = document.getElementById('gestureLabel');
+  var gestureHint = document.getElementById('gestureHint');
+  var glyph = document.getElementById('glyph');
+  var pinchFill = document.getElementById('pinchFill');
+  var pinchPct = document.getElementById('pinchPct');
+  var handState = document.getElementById('handState');
+  var toast = document.getElementById('toast');
+  var portalEl = document.getElementById('portal');
+  var cornerDots = Array.prototype.slice.call(document.querySelectorAll('.cornerdot'));
+  var meterLabel = document.getElementById('meterLabel');
+  var modeHint = document.getElementById('modeHint');
+  var scrollPanel = document.getElementById('scrollPanel');
+  var mode = 'cards';
+  var phoneMode = false, phoneManual = false;
+  /* VR HUD state */
+  var handCenters = [], handTips = [], handDepth = 1, handDepthTarget = 1, powerPct = 0;
+  var ringEls = [document.getElementById('ring0'), document.getElementById('ring1')];
+  var ringCur = [{x:0,y:0,r:70,op:0},{x:0,y:0,r:70,op:0}];
+  var fx = document.getElementById('fx'), fxCtx = fx.getContext('2d');
+  var particles = [], trail = [], dust = [], lastSpawn = null, hudTick = 0;
+  for (var di=0; di<38; di++) dust.push({x:Math.random(),y:Math.random(),v:.008+Math.random()*.02,s:.8+Math.random()*1.8,ph:Math.random()*6.28});
+  var hudCoords = document.getElementById('hudCoords'), hudDepth = document.getElementById('hudDepth'),
+      hudSys = document.getElementById('hudSys'), camPrompt = document.getElementById('camPrompt'),
+      bootEl = document.getElementById('boot'), bootTimer = null;
+  function showBoot(){
+    bootEl.classList.remove('show'); void bootEl.offsetWidth; bootEl.classList.add('show');
+    clearTimeout(bootTimer);
+    bootTimer = setTimeout(function(){ bootEl.classList.remove('show'); }, 2400);
+  }
+
+  /* ---------- smoothness: One Euro filter + dead-zone ----------
+     Slow / still hand = heavy smoothing (jitter gayab),
+     fast hand = filter khul jata hai (lag nahi). */
+  function OneEuro(minCutoff, beta, dCutoff){
+    this.minCutoff = minCutoff; this.beta = beta; this.dCutoff = dCutoff || 1;
+    this.xPrev = null; this.dxPrev = 0; this.tPrev = null;
+  }
+  OneEuro.prototype.alpha = function(cutoff, dt){
+    var tau = 1 / (2 * Math.PI * cutoff);
+    return 1 / (1 + tau / dt);
+  };
+  OneEuro.prototype.filter = function(x, t){
+    if (this.xPrev === null){ this.xPrev = x; this.tPrev = t; return x; }
+    var dt = (t - this.tPrev) / 1000;
+    if (dt <= 0) dt = 1 / 60;
+    if (dt > 0.25){ this.xPrev = x; this.dxPrev = 0; this.tPrev = t; return x; }
+    var dx = (x - this.xPrev) / dt;
+    var aD = this.alpha(this.dCutoff, dt);
+    var dxHat = aD * dx + (1 - aD) * this.dxPrev;
+    var cutoff = this.minCutoff + this.beta * Math.abs(dxHat);
+    var a = this.alpha(cutoff, dt);
+    var xHat = a * x + (1 - a) * this.xPrev;
+    this.xPrev = xHat; this.dxPrev = dxHat; this.tPrev = t;
+    return xHat;
+  };
+  OneEuro.prototype.reset = function(){ this.xPrev = null; this.dxPrev = 0; this.tPrev = null; };
+
+  var pointerFilterX = new OneEuro(1.4, 0.008, 1);
+  var pointerFilterY = new OneEuro(1.4, 0.008, 1);
+  var portalFilters = [];
+  for (var pf = 0; pf < 4; pf++) portalFilters.push({ x: new OneEuro(1.1, 0.006, 1), y: new OneEuro(1.1, 0.006, 1) });
+  var lastRawPointer = null, lastPointerAt = 0, lastPortalRaw = null, wasTwoHands = false;
+  var scrollVel = 0;
+  var renderFrames = 0, detectFrames = 0, fpsWindowStart = performance.now();
+  var fpsMeter = document.getElementById('fpsMeter');
+
+  function resetPointerFilters(){
+    pointerFilterX.reset(); pointerFilterY.reset(); lastRawPointer = null;
+  }
+  function resetPortalFilters(){
+    portalFilters.forEach(function(f){ f.x.reset(); f.y.reset(); });
+    lastPortalRaw = null;
+  }
+  function smoothPointer(x, y){
+    var now = performance.now();
+    if (lastPointerAt && now - lastPointerAt > 450) resetPointerFilters();
+    lastPointerAt = now;
+    if (lastRawPointer && Math.hypot(x - lastRawPointer.x, y - lastRawPointer.y) < 1.6){
+      x = lastRawPointer.x; y = lastRawPointer.y;
+    } else {
+      lastRawPointer = { x: x, y: y };
+    }
+    movePointer(pointerFilterX.filter(x, now), pointerFilterY.filter(y, now), false);
+  }
+  function adaptiveAlpha(dt, dist, base, boost){
+    var k = base + Math.min(boost, dist * 0.045);
+    return 1 - Math.exp(-dt * k);
+  }
+  var lastMeterPct = -1;
+  function setMeter(pct){
+    if (Math.abs(pct - lastMeterPct) < 2 && pct !== 0 && pct !== 100) return;
+    lastMeterPct = pct;
+    pinchFill.style.width = pct + '%';
+    pinchPct.textContent = pct + '%';
+    powerPct = pct;
+    pointerEl.style.setProperty('--p', pct);
+  }
+  var lastHandStateText = '';
+  function setHandState(txt){
+    if (txt === lastHandStateText) return;
+    lastHandStateText = txt;
+    handState.textContent = txt;
+  }
+
+  /* ---------- scroll demo content ---------- */
+  var days = [
+    ['DAY 1','Main kaun hun — ANISH','Intro · Reality, Edited.'],
+    ['DAY 2','Shabd duniya banayenge','Kinetic typography + 3D'],
+    ['DAY 3','Raw vs Edited','Ek clip, do duniya'],
+    ['DAY 4','AI experiment','Jo mann kare, wahi banega'],
+    ['DAY 5','Edit sikho','Motion design tutorial'],
+    ['DAY 6','Client proof','Studio ka asli kaam'],
+    ['DAY 7','Week 1 sach','Numbers, seekh, agla plan'],
+    ['DAY 8','Psychology truth','Ek line, loop ending'],
+    ['DAY 9','Money truth','High-RPM business topic'],
+    ['DAY 10','Science wonder','20 second me duniya'],
+    ['DAY 11','Story time','History, cinematic style'],
+    ['DAY 12','Gesture control','Haath se screen chalao — ye wala demo'],
+    ['DAY 13','Song drop','Apni line, apni awaaz'],
+    ['DAY 14','Week 2 sach','Share / Save / Follow check'],
+    ['DAY 30','Ek mahina','Naam banna shuru'],
+    ['DAY 60','Do mahina','Studio professional mode'],
+    ['DAY 90','Face reveal','Agar response acha mila to']
+  ];
+  days.forEach(function(d){
+    var row = document.createElement('div'); row.className = 'row';
+    var badge = document.createElement('div'); badge.className = 'd';
+    badge.textContent = d[0].replace('DAY ','D');
+    var txt = document.createElement('div');
+    var b = document.createElement('b'); b.textContent = d[0] + ' — ' + d[1];
+    var s = document.createElement('small'); s.textContent = d[2];
+    txt.appendChild(b); txt.appendChild(s);
+    row.appendChild(badge); row.appendChild(txt);
+    scroller.appendChild(row);
+  });
+
+  /* ---------- toast ---------- */
+  var toastTimer = null;
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 2600);
+  }
+
+  /* ---------- card layout ---------- */
+  var HOME = [ {x:.045,y:.10,r:-4}, {x:.375,y:.34,r:2}, {x:.66,y:.07,r:5} ];
+  var HOME_MOBILE = [ {x:.025,y:.075,r:-3}, {x:.045,y:.50,r:2}, {x:.545,y:.075,r:3} ];
+  var HOME_PHONE = [ {x:.015,y:.175,r:-3}, {x:.342,y:.15,r:1}, {x:.67,y:.175,r:3} ];
+  var zTop = 10, activeIdx = 0;
+  function stageSize(){ return {w: stage.clientWidth, h: stage.clientHeight}; }
+  function clampCard(card){
+    var s = stageSize();
+    var x = Math.max(4, Math.min(parseFloat(card.style.left)||0, s.w - card.offsetWidth - 4));
+    var y = Math.max(4, Math.min(parseFloat(card.style.top)||0, s.h - card.offsetHeight - 4));
+    card.style.left = x + 'px'; card.style.top = y + 'px';
+  }
+  function placeHome(){
+    settling = [];
+    var s = stageSize();
+    var home = phoneMode ? HOME_PHONE : (s.w < 560 ? HOME_MOBILE : HOME);
+    cards.forEach(function(card,i){
+      card.style.left = Math.round(home[i].x * s.w) + 'px';
+      card.style.top  = Math.round(home[i].y * s.h) + 'px';
+      card._tilt = 0;
+      card.dataset.rot = home[i].r;
+      card.style.zIndex = 5 + i;
+      clampCard(card);
+    });
+    zTop = 10;
+  }
+  function setActive(i, bringFront){
+    activeIdx = ((i % cards.length) + cards.length) % cards.length;
+    cards.forEach(function(c,j){ c.classList.toggle('active', j === activeIdx); });
+    if (bringFront) cards[activeIdx].style.zIndex = ++zTop;
+  }
+  function resetAll(announce){
+    placeHome(); setActive(0,false);
+    scroller.scrollTo({top:0, behavior:'smooth'});
+    if (announce) showToast('✊ Reset ho gaya — card wapas apni jagah par');
+  }
+
+  /* ---------- pointer ---------- */
+  var px = 0, py = 0, tx = 0, ty = 0, pointerInit = false;
+  function movePointer(x,y,snap){
+    var s = stageSize();
+    tx = Math.max(0, Math.min(x, s.w));
+    ty = Math.max(0, Math.min(y, s.h));
+    if (snap || !pointerInit){ px = tx; py = ty; pointerInit = true; }
+  }
+  function ripple(x,y){
+    var r = document.createElement('div'); r.className = 'ripple';
+    r.style.left = x + 'px'; r.style.top = y + 'px';
+    stage.appendChild(r);
+    setTimeout(function(){ r.remove(); }, 700);
+  }
+  function cardAt(x,y){
+    var best = null, bestZ = -1;
+    cards.forEach(function(card){
+      var cx = parseFloat(card.style.left)||0, cy = parseFloat(card.style.top)||0;
+      if (x >= cx && x <= cx + card.offsetWidth && y >= cy && y <= cy + card.offsetHeight){
+        var z = parseInt(card.style.zIndex||'5',10);
+        if (z > bestZ){ bestZ = z; best = card; }
+      }
+    });
+    return best;
+  }
+
+  /* ---------- drag state (shared: pinch + mouse/touch) ---------- */
+  var drag = null; // {card, dx, dy, x, y, tx, ty, tilt}
+  var settling = [];
+  function clampDragTarget(d){
+    var s = stageSize();
+    d.tx = Math.max(4, Math.min(d.tx, s.w - d.card.offsetWidth - 4));
+    d.ty = Math.max(4, Math.min(d.ty, s.h - d.card.offsetHeight - 4));
+  }
+  function startDrag(x,y){
+    ripple(x,y);
+    /* floating dock: pinch / click icon par = app window kholo */
+    var appId = iconAt(x, y);
+    if (appId){ openApp(appId); return true; }
+    /* app window: close button ya title bar drag */
+    if (openAppId){
+      var cr = rectInStage(winClose);
+      if (x >= cr.left - 6 && x <= cr.right + 6 && y >= cr.top - 6 && y <= cr.bottom + 6){
+        closeApp(); return true;
+      }
+      var br = rectInStage(winBar);
+      if (x >= br.left && x <= br.right && y >= br.top && y <= br.bottom){
+        winDrag = { dx: x - (parseFloat(appWin.style.left) || 0),
+                    dy: y - (parseFloat(appWin.style.top) || 0) };
+        appWin.style.zIndex = 34;
+        return true;
+      }
+    }
+    if (mode === 'pointer') return false; /* pointer mode: pinch = click only */
+    var card = cardAt(x,y);
+    if (!card) return false;
+    settling = settling.filter(function(d){ return d.card !== card; });
+    var cx = parseFloat(card.style.left)||0, cy = parseFloat(card.style.top)||0;
+    drag = { card: card, dx: x - cx, dy: y - cy, x: cx, y: cy, tx: cx, ty: cy, tilt: 0 };
+    card.classList.add('grabbed');
+    card.style.zIndex = ++zTop;
+    setActive(cards.indexOf(card), false);
+    return true;
+  }
+  function moveDrag(x,y){
+    if (winDrag){
+      var s = stageSize();
+      appWin.style.left = Math.max(4, Math.min(x - winDrag.dx, s.w - appWin.offsetWidth - 4)) + 'px';
+      appWin.style.top = Math.max(4, Math.min(y - winDrag.dy, s.h - 70)) + 'px';
+      return;
+    }
+    if (!drag) return;
+    drag.tx = x - drag.dx;
+    drag.ty = y - drag.dy;
+    clampDragTarget(drag);
+  }
+  function endDrag(){
+    winDrag = null;
+    if (drag){
+      drag.card.classList.remove('grabbed');
+      settling.push(drag);
+    }
+    drag = null;
+  }
+  function applyCardSmoothing(dt){
+    var items = drag ? settling.concat([drag]) : settling.slice();
+    items.forEach(function(d){
+      var dist = Math.hypot(d.tx - d.x, d.ty - d.y);
+      var a = adaptiveAlpha(dt, dist, cameraOn ? 16 : 30, 26);
+      var oldX = d.x;
+      d.x += (d.tx - d.x) * a;
+      d.y += (d.ty - d.y) * a;
+      if (dist < 0.25){ d.x = d.tx; d.y = d.ty; }
+      var vx = dt > 0 ? (d.x - oldX) / dt : 0;
+      var targetTilt = (d === drag) ? Math.max(-7, Math.min(7, vx * 0.012)) : 0;
+      d.tilt += (targetTilt - d.tilt) * (1 - Math.exp(-dt * 10));
+      d.card.style.left = d.x + 'px';
+      d.card.style.top = d.y + 'px';
+      d.card._tilt = d.tilt;
+    });
+    settling = settling.filter(function(d){
+      var done = Math.hypot(d.tx - d.x, d.ty - d.y) < 0.3 && Math.abs(d.tilt) < 0.05;
+      if (done) d.card._tilt = 0;
+      return !done;
+    });
+  }
+
+  /* 3D floating glass panels: parallax pointer/haath ke peeche,
+     depth scale — haath camera ke paas = card bada */
+  var DEPTH_F = [0.7, 1, 0.85];
+  function renderCards3D(t){
+    var sz = stageSize();
+    var nx = sz.w ? (px / sz.w - 0.5) : 0, ny = sz.h ? (py / sz.h - 0.5) : 0;
+    cards.forEach(function(card, i){
+      var f = DEPTH_F[i] || 0.8;
+      var grabbed = drag && drag.card === card;
+      var scale = grabbed ? handDepth * 1.05
+        : 1 + (handDepth - 1) * (i === activeIdx ? 0.65 : 0.28);
+      var floatY = grabbed ? 0 : Math.sin(t / 1400 + i * 2.1) * 5;
+      var base = parseFloat(card.dataset.rot || 0);
+      card.style.transform =
+        'translateY(' + floatY.toFixed(1) + 'px) translateZ(' + Math.round(f * 46) + 'px)' +
+        ' rotateY(' + (nx * 15 * f).toFixed(2) + 'deg)' +
+        ' rotateX(' + (-ny * 11 * f).toFixed(2) + 'deg)' +
+        ' rotate(' + (base + (card._tilt || 0)).toFixed(2) + 'deg)' +
+        ' scale(' + scale.toFixed(3) + ')';
+    });
+  }
+  function renderRings(dt, now){
+    for (var i=0;i<2;i++){
+      var c = handCenters[i], cur = ringCur[i];
+      var fresh = c && (now - c.at < 380);
+      var a = 1 - Math.exp(-dt * 14);
+      if (fresh){
+        if (cur.op < 0.05){ cur.x = c.x; cur.y = c.y; cur.r = c.r; }
+        cur.x += (c.x - cur.x) * a; cur.y += (c.y - cur.y) * a; cur.r += (c.r - cur.r) * a;
+        cur.op += (1 - cur.op) * a;
+      } else cur.op += (0 - cur.op) * a;
+      var el = ringEls[i];
+      el.style.width = el.style.height = Math.round(cur.r * 2) + 'px';
+      el.style.opacity = cur.op.toFixed(2);
+      el.style.transform = 'translate3d(' + cur.x + 'px,' + cur.y + 'px,0) translate(-50%,-50%)';
+    }
+  }
+  function spawnParticle(x, y, cyan){
+    if (particles.length > 240) particles.shift();
+    particles.push({x:x,y:y,vx:(Math.random()-.5)*46,vy:-18-Math.random()*46,
+      life:1,decay:.9+Math.random()*.9,size:1.4+Math.random()*2.6,cyan:cyan});
+  }
+  function renderFx(dt, t){
+    var sz = stageSize();
+    var dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    if (fx.width !== Math.round(sz.w*dpr) || fx.height !== Math.round(sz.h*dpr)){
+      fx.width = Math.round(sz.w*dpr); fx.height = Math.round(sz.h*dpr);
+    }
+    fxCtx.setTransform(dpr,0,0,dpr,0,0);
+    fxCtx.clearRect(0,0,sz.w,sz.h);
+    fxCtx.globalCompositeOperation = 'lighter';
+    /* ambient dust */
+    dust.forEach(function(d){
+      d.y -= d.v * dt; if (d.y < -0.02){ d.y = 1.02; d.x = Math.random(); }
+      var tw = .35 + .3 * Math.sin(t/700 + d.ph);
+      fxCtx.beginPath(); fxCtx.arc(d.x*sz.w, d.y*sz.h, d.s, 0, 6.283);
+      fxCtx.fillStyle = 'rgba(255,223,126,' + tw.toFixed(2) + ')'; fxCtx.fill();
+    });
+    /* fingertip + pointer particles */
+    if (!lastSpawn || Math.hypot(px-lastSpawn.x, py-lastSpawn.y) > 5){
+      spawnParticle(px, py, false); spawnParticle(px, py, true);
+      lastSpawn = {x:px, y:py};
+      trail.push({x:px, y:py, life:1});
+      if (trail.length > 24) trail.shift();
+    }
+    handTips.forEach(function(tip, i){
+      if (performance.now() - tip.at < 380 && Math.random() < .75)
+        spawnParticle(tip.x, tip.y, i === 1);
+    });
+    /* light trail */
+    for (var i=1;i<trail.length;i++){
+      var a = trail[i-1], b = trail[i];
+      fxCtx.beginPath(); fxCtx.moveTo(a.x,a.y); fxCtx.lineTo(b.x,b.y);
+      fxCtx.strokeStyle = 'rgba(232,185,60,' + (b.life*.55).toFixed(2) + ')';
+      fxCtx.lineWidth = 1 + b.life * 3.2; fxCtx.lineCap = 'round'; fxCtx.stroke();
+    }
+    trail.forEach(function(pt){ pt.life -= dt * 2.4; });
+    trail = trail.filter(function(pt){ return pt.life > 0; });
+    particles = particles.filter(function(pt){
+      pt.life -= dt * pt.decay;
+      if (pt.life <= 0) return false;
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy -= 26 * dt;
+      fxCtx.beginPath(); fxCtx.arc(pt.x, pt.y, pt.size * pt.life, 0, 6.283);
+      fxCtx.fillStyle = pt.cyan ? 'rgba(110,231,255,' + (pt.life*.9).toFixed(2) + ')'
+                                  : 'rgba(255,223,126,' + (pt.life*.95).toFixed(2) + ')';
+      fxCtx.fill();
+      return true;
+    });
+    fxCtx.globalCompositeOperation = 'source-over';
+  }
+
+  /* ---------- floating app dock + glass window ---------- */
+  var dockEl = document.getElementById('dock');
+  var dockApps = Array.prototype.slice.call(dockEl.querySelectorAll('.app'));
+  var appWin = document.getElementById('appWin');
+  var winInner = document.getElementById('winInner');
+  var winBar = document.getElementById('winBar');
+  var winMini = document.getElementById('winMini');
+  var winTitle = document.getElementById('winTitle');
+  var winSub = document.getElementById('winSub');
+  var winBody = document.getElementById('winBody');
+  var winClose = document.getElementById('winClose');
+  var openAppId = null, winDrag = null;
+
+  function wrow(ic, bg, title, sub, val){
+    return '<div class="wrow"><div class="ic" style="background:' + bg + '">' + ic + '</div>' +
+      '<div><b>' + title + '</b><small>' + sub + '</small></div>' +
+      (val ? '<div class="val">' + val + '</div>' : '') + '</div>';
+  }
+  var APPS = {
+    youtube: { name:'YouTube', sub:'HEYYANIXX · @heyyanixx', tile:'yt',
+      body:'<div class="hero" style="background:linear-gradient(150deg,#e62117,#5c0a06)"><b>Day 1 — Main Kaun Hun</b><span>90 din ki series shuru. Roz ek video, koi niche nahi — sirf naam.</span></div>' +
+        wrow('▶','linear-gradient(160deg,#ff6a5e,#a80f08)','Reality, Edited. — Teaser','Shorts · Typography + 3D','0:31') +
+        wrow('D2','linear-gradient(160deg,#3a2c07,#171204)','Shabd Duniya Banayenge','Kinetic typography','0:45') +
+        wrow('D3','linear-gradient(160deg,#123a52,#08141f)','Raw vs Edited','Ek clip, do duniya','0:38') },
+    instagram: { name:'Instagram', sub:'@heyyanixx.clips · Reels', tile:'ig',
+      body:'<div class="hero" style="background:linear-gradient(150deg,#e1306c,#833ab4)"><b>Reels Studio</b><span>Hidden face, typography aur motion — pehchan naam se hogi.</span></div>' +
+        '<div class="gridtiles">' +
+        '<div class="gtile" style="background:linear-gradient(150deg,#ffd45e,#ff7a45)">DAY 1</div>' +
+        '<div class="gtile" style="background:linear-gradient(150deg,#e1306c,#833ab4)">EDIT</div>' +
+        '<div class="gtile" style="background:linear-gradient(150deg,#2f9df4,#123a52)">3D</div>' +
+        '<div class="gtile" style="background:linear-gradient(150deg,#171204,#3a2c07)">ANISH</div>' +
+        '<div class="gtile" style="background:linear-gradient(150deg,#ff8fc0,#c94f92)">KIRA</div>' +
+        '<div class="gtile" style="background:linear-gradient(150deg,#7ee08a,#1d5c2e)">LIVE</div></div>' },
+    camera: { name:'Camera', sub:'Webcam · VR HUD feed', tile:'camapp',
+      body:'<div class="hero" style="background:linear-gradient(150deg,#3d5a78,#101820)"><b>VR Camera</b><span>Camera ON karte hi yehi feed poori screen ban jaati hai — haath hi controller hai.</span></div>' +
+        wrow('◉','linear-gradient(160deg,#f4f7fa,#77869a)','Hand Tracking','21 points · har haath','LIVE') +
+        wrow('◎','linear-gradient(160deg,#8fd8ff,#1268c4)','Depth Scale','Haath paas = panel bada','ON') +
+        wrow('✦','linear-gradient(160deg,#ffdf7e,#b88414)','Light Trails','Ungliyon se particles','ON') },
+    music: { name:'Music', sub:'HEYYANIXX Studio · apni dhun', tile:'mus',
+      body:'<div class="hero" style="background:linear-gradient(150deg,#fa2d55,#6d0a24)"><b>Reality, Edited. — Theme</b><span>By HEYYANIXX Studio · bass intro ke saath</span><div class="prog"><i style="width:42%"></i></div></div>' +
+        wrow('♪','linear-gradient(160deg,#ff8fb3,#b3123a)','Gali No. 4','Apni line, apni awaaz','3:12') +
+        wrow('♪','linear-gradient(160deg,#c94f92,#6d1a4a)','Soona Aangan','Sad loop · night version','2:48') +
+        wrow('♪','linear-gradient(160deg,#3a2c07,#171204)','Day 1 Anthem','90-day series theme','1:30') },
+    files: { name:'Files', sub:'Studio projects · Drive', tile:'files',
+      body:'<div class="hero" style="background:linear-gradient(150deg,#2f9df4,#0d3a63)"><b>Studio Files</b><span>Har project ek jagah — edit, thumbnail, upload pack.</span></div>' +
+        wrow('▣','linear-gradient(160deg,#8fd8ff,#1268c4)','90-Day Series','Scripts · voice · renders','90 files') +
+        wrow('▣','linear-gradient(160deg,#ffdf7e,#b88414)','Client Edits','Reel edits + bonus gifts','10 files') +
+        wrow('▣','linear-gradient(160deg,#ff8fc0,#c94f92)','Kira Project','App · ad · pitch pack','12 files') },
+    settings: { name:'Settings', sub:'ANISH OS · HUD controls', tile:'set',
+      body:'<div class="hero" style="background:linear-gradient(150deg,#8b96a5,#333a44)"><b>HUD Settings</b><span>Sab control ungli par — pinch karke badlo.</span></div>' +
+        wrow('◐','linear-gradient(160deg,#d7dde6,#59636f)','Webcam Size','Chhota · Bada · VR Full','VR FULL') +
+        wrow('✋','linear-gradient(160deg,#ffdf7e,#b88414)','Gesture Sensitivity','Pinch 0.35 on · 0.58 off','AUTO') +
+        wrow('✦','linear-gradient(160deg,#8fd8ff,#1268c4)','Particles + Trails','Gold aur cyan light','ON') },
+    anish: { name:'ANISH', sub:'Reality, Edited. · Day 1/90', tile:'anish',
+      body:'<div class="hero" style="background:linear-gradient(150deg,#3a2c07,#0c0a05)"><b>ANISH</b><span>Log category yaad rakhte hain. Main naam yaad karwaunga.</span></div>' +
+        wrow('A','linear-gradient(160deg,#3a2c07,#171204)','90-Day Mission','Roz ek video · hidden face','DAY 1') +
+        wrow('H','linear-gradient(160deg,#e8b93c,#8a6d1f)','HEYYANIXX Studio','Typography · 3D · AI Edit','LIVE') +
+        wrow('★','linear-gradient(160deg,#123a52,#08141f)','Goal','Naam · identity · monetization','90 DIN') },
+    kira: { name:'Kira', sub:'Heyy Kira · tumhari AI dost', tile:'kira',
+      body:'<div class="bubble">Heyy Anish! Main Kira hu — bolo, aaj kya banana hai?</div>' +
+        '<div class="bubble me">Kira, Day 1 ka video ready karo.</div>' +
+        '<div class="bubble">Ho gaya! Script, voice aur thumbnail pack ready hai. Bas tumhara go-ahead chahiye. 🌸</div>' +
+        wrow('K','linear-gradient(160deg,#ff8fc0,#c94f92)','Wake Word','“Heyy Kira” bolo, main jaag jaungi','ON') }
+  };
+
+  function openApp(id){
+    var app = APPS[id];
+    if (!app) return;
+    openAppId = id;
+    var src = dockEl.querySelector('[data-app="' + id + '"] .tile');
+    winMini.className = 'mini ' + app.tile;
+    winMini.innerHTML = src ? src.innerHTML : '';
+    winTitle.textContent = app.name;
+    winSub.textContent = app.sub;
+    winBody.innerHTML = app.body;
+    winBody.scrollTop = 0;
+    var s = stageSize();
+    appWin.style.left = Math.round((s.w - appWin.offsetWidth) / 2) + 'px';
+    appWin.style.top = Math.round(Math.max(56, s.h * 0.40 - appWin.offsetHeight / 2)) + 'px';
+    appWin.classList.add('open');
+    appWin.setAttribute('aria-hidden', 'false');
+    dockApps.forEach(function(b){ b.classList.toggle('open-app', b.getAttribute('data-app') === id); });
+    ripple(px, py);
+    showToast('✦ ' + app.name + ' khul gaya — window ko pinch karke kheech sakte ho');
+  }
+  function closeApp(){
+    openAppId = null; winDrag = null;
+    appWin.classList.remove('open');
+    appWin.setAttribute('aria-hidden', 'true');
+    dockApps.forEach(function(b){ b.classList.remove('open-app'); });
+  }
+  winClose.addEventListener('click', function(e){ e.stopPropagation(); closeApp(); });
+  dockApps.forEach(function(b){
+    b.addEventListener('click', function(){ openApp(b.getAttribute('data-app')); });
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && openAppId) closeApp();
+  });
+
+  function rectInStage(el){
+    var r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    return { left:r.left - sr.left, top:r.top - sr.top, right:r.right - sr.left,
+             bottom:r.bottom - sr.top, w:r.width, h:r.height };
+  }
+  function iconAt(x, y){
+    for (var i = 0; i < dockApps.length; i++){
+      var r = rectInStage(dockApps[i]);
+      var pad = phoneMode ? 11 : 5;
+      if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad - 3 && y <= r.bottom + pad)
+        return dockApps[i].getAttribute('data-app');
+    }
+    return null;
+  }
+  /* gaze / pointer hover magnify + gentle float + dock parallax */
+  function renderDock(t){
+    var s = stageSize();
+    var nx = s.w ? (px / s.w - 0.5) : 0, ny = s.h ? (py / s.h - 0.5) : 0;
+    dockEl.style.transform = 'translateX(calc(-50% + ' + (-nx * 14).toFixed(1) + 'px)) translateY(' + (-ny * 6).toFixed(1) + 'px)';
+    dockApps.forEach(function(b, i){
+      var r = rectInStage(b);
+      var cx = r.left + r.w / 2, cy = r.top + r.h / 2;
+      var d = Math.hypot(px - cx, py - cy);
+      var f = Math.exp(-Math.pow(d / (phoneMode ? 98 : 78), 2));
+      var floatY = Math.sin(t / 1150 + i * 0.85) * 2.4;
+      b.style.transform = 'translateY(' + (floatY - f * (phoneMode ? 9 : 15)).toFixed(1) + 'px) scale(' + (1 + f * (phoneMode ? 0.34 : 0.52)).toFixed(3) + ')';
+      b.style.zIndex = f > 0.45 ? 3 : 1;
+      b.classList.toggle('hot', f > 0.45);
+    });
+    if (openAppId && !winDrag)
+      winInner.style.transform = 'rotateY(' + (nx * 6).toFixed(2) + 'deg) rotateX(' + (-ny * 5).toFixed(2) + 'deg)';
+  }
+
+  /* render loop: detection se alag, hamesha display refresh par.
+     Detection 30fps ho tab bhi movement 60fps par interpolate hota hai. */
+  var lastRenderT = performance.now();
+  (function loop(t){
+    t = t || performance.now();
+    var dt = Math.min(0.05, Math.max(0.001, (t - lastRenderT) / 1000));
+    lastRenderT = t;
+    renderFrames++;
+    if (t - fpsWindowStart >= 500){
+      var secs = (t - fpsWindowStart) / 1000;
+      var rFps = Math.round(renderFrames / secs);
+      var dFps = Math.round(detectFrames / secs);
+      fpsMeter.innerHTML = '⚡ <b>' + rFps + '</b> FPS' +
+        (cameraOn ? ' · CAM <b>' + dFps + '</b>' : '');
+      renderFrames = 0; detectFrames = 0; fpsWindowStart = t;
+    }
+    var pDist = Math.hypot(tx - px, ty - py);
+    if (pDist < 0.2){ px = tx; py = ty; }
+    else {
+      var pa = adaptiveAlpha(dt, pDist, 18, 30);
+      px += (tx - px) * pa;
+      py += (ty - py) * pa;
+    }
+    handDepth += (handDepthTarget - handDepth) * (1 - Math.exp(-dt * 7));
+    pointerEl.style.transform = 'translate3d(' + px + 'px,' + py + 'px,0) scale(' + handDepth.toFixed(3) + ')';
+    renderCards3D(t);
+    renderDock(t);
+    renderRings(dt, performance.now());
+    renderFx(dt, t);
+    if (++hudTick % 6 === 0){
+      hudCoords.textContent = 'X ' + String(Math.round(px)).padStart(4,'0') + ' · Y ' + String(Math.round(py)).padStart(4,'0');
+      hudDepth.textContent = (cameraOn
+        ? 'DEPTH ' + Math.max(0, Math.min(100, Math.round((handDepth - .88) / .34 * 100))) + '%'
+        : 'DEPTH --') + ' · POWER ' + powerPct + '%';
+    }
+    if ((drag || winDrag) && cameraOn) moveDrag(px, py);
+    applyCardSmoothing(dt);
+    if (Math.abs(scrollVel) > 0.05){
+      var step = scrollVel * (1 - Math.exp(-dt * 12));
+      scroller.scrollTop += step;
+      scrollVel -= step;
+    } else scrollVel = 0;
+    renderPortal(dt);
+    requestAnimationFrame(loop);
+  })();
+
+  /* ---------- status ---------- */
+  var STATUS = {
+    mouse:  ['MOUSE MODE','🖱️','Camera start karo, ya mouse / touch se card drag karke dekho.'],
+    wait:   ['HAATH DIKHAO','👋','Camera on hai — ek haath frame me lao, ungli upar rakho.'],
+    pointer:['POINTER','☝️','Index finger ghumao — gold pointer tumhari ungli par hai.'],
+    pinch:  ['PINCH CLICK','🤏','Pinch pakda! Card par ho to kheecho, chhodo to drop.'],
+    scroll: ['SCROLL','🖖','3 ungli mode — haath upar-neeche karo, panel scroll hoga.'],
+    palm:   ['OPEN PALM','🖐️','Khuli hatheli — agla card highlight ho gaya.'],
+    fist:   ['FIST','✊','Mutthi — sab reset, card wapas apni jagah.'],
+    portal: ['PORTAL ON','🙌','Portal ON hai! Dono haath door karo — bada hoga. Paas lao — chhota.'],
+    wait2:  ['DONO HAATH DIKHAO','🙌','Dono haath camera ke saamne lao — portal apne aap ON ho jayega.']
+  };
+  var curStatus = '';
+  function setStatus(key){
+    if (key === curStatus) return;
+    curStatus = key;
+    var s = STATUS[key];
+    gestureLabel.textContent = s[0];
+    glyph.textContent = s[1];
+    gestureHint.textContent = s[2];
+    pointerEl.classList.toggle('pinching', key === 'pinch');
+    pointerEl.classList.toggle('scrolling', key === 'scroll');
+  }
+
+  /* ---------- hand portal ---------- */
+  /* quad corners: [TL, TR, BR, BL] in stage px; smoothed toward target */
+  var portalTarget = null, portalCur = null;
+  function demoPortal(){
+    resetPortalFilters();
+    var s = stageSize();
+    portalTarget = [
+      {x:s.w*.27,y:s.h*.20},{x:s.w*.73,y:s.h*.20},
+      {x:s.w*.73,y:s.h*.70},{x:s.w*.27,y:s.h*.70}
+    ];
+    if (!portalCur) portalCur = portalTarget.map(function(p){ return {x:p.x,y:p.y}; });
+  }
+  function quadMatrix(q){
+    /* homography: unit square -> quad, adapted for a 100x100 element */
+    var x1=q[0].x,y1=q[0].y,x2=q[1].x,y2=q[1].y,x3=q[2].x,y3=q[2].y,x4=q[3].x,y4=q[3].y;
+    var dx1=x2-x3, dx2=x4-x3, dx3=x1-x2+x3-x4;
+    var dy1=y2-y3, dy2=y4-y3, dy3=y1-y2+y3-y4;
+    var den = dx1*dy2 - dx2*dy1, a13 = 0, a23 = 0;
+    if (Math.abs(den) > 0.0001){
+      a13 = (dx3*dy2 - dx2*dy3) / den;
+      a23 = (dx1*dy3 - dx3*dy1) / den;
+    }
+    var a11 = x2-x1 + a13*x2, a21 = x4-x1 + a23*x4;
+    var a12 = y2-y1 + a13*y2, a22 = y4-y1 + a23*y4;
+    return 'matrix3d(' +
+      (a11/100)+','+(a12/100)+',0,'+(a13/100)+',' +
+      (a21/100)+','+(a22/100)+',0,'+(a23/100)+',' +
+      '0,0,1,0,' + x1+','+y1+',0,1)';
+  }
+  var portalRendered = false;
+  function renderPortal(dt){
+    if (mode !== 'portal' || !portalTarget) return;
+    dt = dt || 1 / 60;
+    if (!portalCur){ portalCur = portalTarget.map(function(p){ return {x:p.x,y:p.y}; }); portalRendered = false; }
+    var moved = 0;
+    for (var i=0;i<4;i++){
+      var d = Math.hypot(portalTarget[i].x - portalCur[i].x, portalTarget[i].y - portalCur[i].y);
+      moved = Math.max(moved, d);
+      if (d < 0.2){ portalCur[i].x = portalTarget[i].x; portalCur[i].y = portalTarget[i].y; }
+      else {
+        var a = adaptiveAlpha(dt, d, 15, 24);
+        portalCur[i].x += (portalTarget[i].x - portalCur[i].x) * a;
+        portalCur[i].y += (portalTarget[i].y - portalCur[i].y) * a;
+      }
+    }
+    if (portalRendered && moved < 0.2) return;
+    portalRendered = true;
+    for (var j=0;j<4;j++){
+      cornerDots[j].style.transform =
+        'translate3d(' + portalCur[j].x + 'px,' + portalCur[j].y + 'px,0)';
+    }
+    portalEl.style.transform = quadMatrix(portalCur);
+  }
+
+  /* ---------- mode switch ---------- */
+  var MODE_HINTS = {
+    cards:  '<b>Cards mode:</b> pinch karke ANISH / HEYYANIXX / DAY 1 card kheecho.',
+    pointer:'<b>Pointer + Scroll mode:</b> 1 ungli = pointer, pinch = click, 3 ungli = panel scroll.',
+    portal: '<b>Hand Portal mode:</b> dono haath dikhao — beech me ANISH portal khulega, door karne par bada hoga. Kisi bhi mode me dono haath uthao, portal apne aap ON ho jayega.'
+  };
+  function setMode(m, announce){
+    mode = m;
+    stage.setAttribute('data-mode', m);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mode-btn]'), function(b){
+      b.setAttribute('aria-pressed', b.getAttribute('data-mode-btn') === m ? 'true' : 'false');
+    });
+    modeHint.innerHTML = MODE_HINTS[m];
+    scrollPanel.classList.toggle('focus', m === 'pointer');
+    meterLabel.textContent = m === 'portal' ? '⚡ Portal Power' : '⚡ Gesture Power';
+    endDrag(); pinching = false;
+    resetPointerFilters(); resetPortalFilters(); wasTwoHands = false; scrollVel = 0;
+    if (m === 'portal'){
+      demoPortal(); portalRendered = false; renderPortal(1/60);
+      setStatus('wait2');
+      if (!cameraOn) gestureHint.textContent = 'Camera start karke dono haath dikhao — portal ON ho jayega. Ya mouse drag karke stretch karo.';
+    } else if (!cameraOn){
+      setStatus('mouse');
+    } else {
+      setStatus('wait');
+    }
+    if (announce) showToast(m === 'portal' ? '🙌 Hand Portal mode on' :
+      m === 'pointer' ? '☝️ Pointer + Scroll mode on' : '🃏 Cards mode on');
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-mode-btn]'), function(b){
+    b.addEventListener('click', function(){
+      /* manual mode pick wins while both hands stay up; auto-portal re-arms
+         once hands drop below two */
+      if (b.getAttribute('data-mode-btn') !== 'portal') suppressAutoPortal = true;
+      setMode(b.getAttribute('data-mode-btn'), true);
+    });
+  });
+
+  /* ---------- webcam preview size: chhota / bada / full ---------- */
+  var camBoxEl = document.getElementById('camBox');
+  function setCamSize(size, announce){
+    camBoxEl.setAttribute('data-size', size);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cam-btn]'), function(b){
+      b.setAttribute('aria-pressed', b.getAttribute('data-cam-btn') === size ? 'true' : 'false');
+    });
+    if (announce) showToast(size === 'full' ? '🥽 VR Full ON — webcam hi tumhari duniya hai'
+      : size === 'big' ? '📷 Webcam Bada ho gaya' : '📷 Webcam Chhota ho gaya');
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-cam-btn]'), function(b){
+    b.addEventListener('click', function(){ setCamSize(b.getAttribute('data-cam-btn'), true); });
+  });
+
+
+  /* ---------- Phone Mode / Laptop Mode ---------- */
+  var phoneBtn = document.getElementById('phoneBtn');
+  var fsBtn = document.getElementById('fsBtn');
+  function detectPhone(){
+    var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    return window.innerWidth <= 820 || (coarse && window.innerWidth <= 1024);
+  }
+  function setPhoneMode(on, announce){
+    phoneMode = !!on;
+    document.body.classList.toggle('phone-mode', phoneMode);
+    phoneBtn.setAttribute('aria-pressed', phoneMode ? 'true' : 'false');
+    phoneBtn.textContent = phoneMode ? '💻 Laptop Mode' : '📱 Phone Mode';
+    fsBtn.textContent = phoneMode ? '⛶ Fullscreen' : '⛶ VR Fullscreen';
+    if (phoneMode){
+      setCamSize('full', false); /* fullscreen front camera */
+      suppressAutoPortal = true;
+      if (mode === 'portal') setMode('cards', false); /* portal = 2 haath, phone par nahi */
+    }
+    if (hands && hands.setOptions){
+      try { hands.setOptions({ maxNumHands: phoneMode ? 1 : 2 }); } catch(e){}
+    }
+    placeHome();
+    if (openAppId) openApp(openAppId);
+    var s = stageSize();
+    movePointer(s.w * 0.5, s.h * 0.42, true);
+    if (announce) showToast(phoneMode
+      ? '📱 Phone Mode ON — phone stand par rakho, ek haath camera ke saamne'
+      : '💻 Laptop Mode ON — Cards, Pointer aur Hand Portal sab chalega');
+  }
+  phoneBtn.addEventListener('click', function(){
+    phoneManual = true;
+    setPhoneMode(!phoneMode, true);
+  });
+
+  /* ---------- mouse / touch fallback ---------- */
+  var mouseDown = false, portalAnchor = null;
+  function stagePos(e){
+    var r = stage.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  stage.addEventListener('pointermove', function(e){
+    if (cameraOn) return;
+    var p = stagePos(e);
+    movePointer(p.x, p.y, mouseDown);
+    if (mouseDown && mode === 'portal' && portalAnchor){
+      portalTarget = [
+        {x:portalAnchor.x, y:portalAnchor.y}, {x:p.x, y:portalAnchor.y},
+        {x:p.x, y:p.y}, {x:portalAnchor.x, y:p.y}
+      ];
+    } else if (mouseDown) moveDrag(p.x, p.y);
+  });
+  stage.addEventListener('pointerdown', function(e){
+    if (cameraOn) return;
+    var p = stagePos(e);
+    movePointer(p.x, p.y, true);
+    mouseDown = true;
+    resetPointerFilters(); resetPortalFilters();
+    pointerEl.classList.add('pinching');
+    if (mode === 'portal'){ portalAnchor = p; ripple(p.x, p.y); }
+    else startDrag(p.x, p.y);
+    stage.setPointerCapture(e.pointerId);
+  });
+  function mouseUp(){
+    if (cameraOn) return;
+    mouseDown = false;
+    pointerEl.classList.remove('pinching');
+    endDrag();
+  }
+  stage.addEventListener('pointerup', mouseUp);
+  stage.addEventListener('pointercancel', mouseUp);
+
+  /* ---------- buttons ---------- */
+  camPrompt.addEventListener('click', function(){ startBtn.click(); });
+  document.getElementById('fsBtn').addEventListener('click', function(){
+    if (document.fullscreenElement){ document.exitFullscreen(); return; }
+    var req = stage.requestFullscreen && stage.requestFullscreen();
+    if (req && req.catch) req.catch(function(){ showToast('⚠️ Fullscreen is frame me nahi khula — VR Full mode already on hai'); });
+    else if (!stage.requestFullscreen) showToast('⚠️ Fullscreen support nahi mila — VR Full mode already on hai');
+  });
+  document.getElementById('nextBtn').addEventListener('click', function(){
+    setActive(activeIdx + 1, true);
+    showToast('➡ Agla card: ' + ['ANISH','HEYYANIXX','DAY 1'][activeIdx]);
+  });
+  document.getElementById('resetBtn').addEventListener('click', function(){ resetAll(true); });
+  document.getElementById('scrollUp').addEventListener('click', function(){ scroller.scrollBy({top:-260,behavior:'smooth'}); });
+  document.getElementById('scrollDown').addEventListener('click', function(){ scroller.scrollBy({top:260,behavior:'smooth'}); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'n' || e.key === 'N') setActive(activeIdx + 1, true);
+    if (e.key === 'r' || e.key === 'R') resetAll(true);
+  });
+
+  /* ---------- camera + MediaPipe Hands ---------- */
+  var video = document.getElementById('video');
+  var camBox = document.getElementById('camBox');
+  var camLabel = document.getElementById('camLabel');
+  var camDot = document.getElementById('camDot');
+  var startBtn = document.getElementById('startBtn');
+  var stopBtn = document.getElementById('stopBtn');
+  var skel = document.getElementById('skeleton');
+  var sctx = skel.getContext('2d');
+  var cameraOn = false, stream = null, hands = null, sending = false, rafId = null;
+
+  var CONNECTIONS = [
+    [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+    [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]
+  ];
+
+  function dist(a,b){ var dx=a.x-b.x, dy=a.y-b.y; return Math.sqrt(dx*dx+dy*dy); }
+  function extended(lm, tip, pip){ return dist(lm[0], lm[tip]) > dist(lm[0], lm[pip]) * 1.07; }
+
+  var pinching = false, lastPalmAt = 0, lastFistAt = 0, lastScrollY = null, palmFrames = 0, fistFrames = 0;
+  var pinchOnFrames = 0, pinchOffFrames = 0;
+  var twoHandFrames = 0, suppressAutoPortal = false;
+
+  function onResults(results){
+    detectFrames++;
+    var w = camBox.clientWidth, h = camBox.clientHeight;
+    if (skel.width !== w || skel.height !== h){ skel.width = w; skel.height = h; }
+    sctx.clearRect(0,0,skel.width,skel.height);
+
+    var handsLm = results.multiHandLandmarks || [];
+    if (phoneMode) handsLm = handsLm.slice(0, 1); /* phone = ek haath hi */
+    var lm = handsLm[0];
+    if (!lm){
+      handCenters = []; handTips = []; handDepthTarget = 1;
+      setHandState('Haath camera me nahi hai');
+      setMeter(0);
+      if (pinching){ pinching = false; endDrag(); }
+      pinchOnFrames = 0; pinchOffFrames = 0;
+      resetPointerFilters(); resetPortalFilters(); wasTwoHands = false;
+      lastScrollY = null; palmFrames = 0; fistFrames = 0;
+      twoHandFrames = 0; suppressAutoPortal = false;
+      setStatus(mode === 'portal' ? 'wait2' : 'wait');
+      return;
+    }
+    setHandState(handsLm.length >= 2
+      ? '🙌 2 haath · 42 points — tracking live hai'
+      : '✋ 1 haath · 21 points — tracking live hai');
+
+    /* skeleton overlay for both hands (mirrored, aligned to object-fit:cover crop) */
+    var vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
+    var coverScale = Math.max(skel.width / vw, skel.height / vh);
+    var dw = vw * coverScale, dh = vh * coverScale;
+    var ox = (skel.width - dw) / 2, oy = (skel.height - dh) / 2;
+    function mapX(x){ return ox + (1 - x) * dw; }
+    function mapY(y){ return oy + y * dh; }
+    sctx.lineWidth = 2;
+    handsLm.forEach(function(hand, hi){
+      sctx.strokeStyle = hi ? 'rgba(110,231,255,.9)' : 'rgba(232,185,60,.9)';
+      CONNECTIONS.forEach(function(c){
+        sctx.beginPath();
+        sctx.moveTo(mapX(hand[c[0]].x), mapY(hand[c[0]].y));
+        sctx.lineTo(mapX(hand[c[1]].x), mapY(hand[c[1]].y));
+        sctx.stroke();
+      });
+      hand.forEach(function(p,i){
+        sctx.beginPath();
+        sctx.arc(mapX(p.x), mapY(p.y), i===8||i===4 ? 4 : 2.6, 0, Math.PI*2);
+        sctx.fillStyle = (i===8||i===4) ? '#ffffff' : (hi ? '#6ee7ff' : '#e8b93c');
+        sctx.fill();
+      });
+    });
+
+    /* VR HUD: hand rings, fingertip trails, depth scale */
+    var stHud = stageSize(), nowHud = performance.now();
+    handCenters = handsLm.slice(0,2).map(function(hand){
+      return { x:(1-hand[9].x)*stHud.w, y:hand[9].y*stHud.h, at:nowHud,
+               r:Math.max(56, Math.min(155, dist(hand[0],hand[9]) * stHud.h * 1.6)) };
+    });
+    handTips = handsLm.slice(0,2).map(function(hand){
+      return { x:(1-hand[8].x)*stHud.w, y:hand[8].y*stHud.h, at:nowHud };
+    });
+    handDepthTarget = Math.max(.88, Math.min(1.22, .88 + (dist(lm[0],lm[9]) - .09) * 1.7));
+
+    /* two hands held up = portal activates by itself (any mode) */
+    if (handsLm.length >= 2){
+      if (!wasTwoHands){ wasTwoHands = true; resetPortalFilters(); }
+      twoHandFrames++;
+      if (mode !== 'portal' && twoHandFrames >= 6 && !suppressAutoPortal){
+        setMode('portal', false);
+        showToast('🙌 Dono haath mile — Hand Portal ON!');
+      }
+    } else {
+      twoHandFrames = 0;
+      wasTwoHands = false;
+      suppressAutoPortal = false;
+    }
+
+    /* hand portal between both hands */
+    if (mode === 'portal'){
+      var st = stageSize();
+      smoothPointer((1 - lm[8].x) * st.w, lm[8].y * st.h);
+      if (handsLm.length >= 2){
+        /* relaxed corners: each hand anchors at its index+thumb midpoint,
+           expanded vertically by hand size — portal stays open and stable
+           even if fingers are pinched together or tilted */
+        function anchor(hand){
+          return {
+            x: (1 - (hand[8].x + hand[4].x) / 2) * st.w,
+            y: ((hand[8].y + hand[4].y) / 2) * st.h,
+            half: Math.max(
+              Math.abs(hand[8].y - hand[4].y) * st.h / 2,
+              dist(hand[0], hand[9]) * st.h * 0.65,
+              st.h * 0.11
+            )
+          };
+        }
+        var anchors = handsLm.slice(0,2).map(anchor).sort(function(a,b){ return a.x - b.x; });
+        var L = anchors[0], R = anchors[1];
+        /* keep a minimum width so the portal never collapses to a line */
+        var minW = st.w * 0.20;
+        if (R.x - L.x < minW){
+          var midX = (L.x + R.x) / 2;
+          L.x = midX - minW / 2; R.x = midX + minW / 2;
+        }
+        function clampPt(x, y){
+          return {
+            x: Math.max(8, Math.min(x, st.w - 8)),
+            y: Math.max(8, Math.min(y, st.h - 8))
+          };
+        }
+        var rawQuad = [
+          clampPt(L.x, L.y - L.half), clampPt(R.x, R.y - R.half),
+          clampPt(R.x, R.y + R.half), clampPt(L.x, L.y + L.half)
+        ];
+        var nowMs = performance.now();
+        portalTarget = rawQuad.map(function(p, i){
+          if (lastPortalRaw &&
+              Math.hypot(p.x - lastPortalRaw[i].x, p.y - lastPortalRaw[i].y) < 2){
+            p = lastPortalRaw[i];
+          }
+          return {
+            x: portalFilters[i].x.filter(p.x, nowMs),
+            y: portalFilters[i].y.filter(p.y, nowMs)
+          };
+        });
+        lastPortalRaw = rawQuad;
+        var widthPct = Math.max(0, Math.min(100, Math.round(
+          Math.abs(portalTarget[1].x - portalTarget[0].x) / st.w * 100)));
+        setMeter(widthPct);
+        setStatus('portal');
+      } else {
+        setStatus('wait2');
+      }
+      return;
+    }
+
+    /* pointer from index fingertip, mirrored */
+    var s = stageSize();
+    var ix = (1 - lm[8].x) * s.w;
+    var iy = lm[8].y * s.h;
+    if (phoneMode){ /* kinare tak pointer pahunche, haath frame se bahar na jaye */
+      ix = ((ix / s.w - 0.5) * 1.18 + 0.5) * s.w;
+      iy = ((iy / s.h - 0.5) * 1.16 + 0.5) * s.h;
+    }
+    smoothPointer(ix, iy);
+
+    /* pinch ratio normalised by hand size */
+    var handScale = dist(lm[0], lm[9]) || 0.001;
+    var ratio = dist(lm[4], lm[8]) / handScale;
+    var pct = Math.max(0, Math.min(100, Math.round((1 - (ratio - 0.15) / 0.75) * 100)));
+    setMeter(pct);
+
+    var idx = extended(lm,8,6), mid = extended(lm,12,10),
+        ring = extended(lm,16,14), pinky = extended(lm,20,18);
+    var extCount = (idx?1:0)+(mid?1:0)+(ring?1:0)+(pinky?1:0);
+    var now = performance.now();
+
+    /* pinch hysteresis (0.35 on / 0.58 off) + 2-frame debounce */
+    if (!pinching && ratio < (phoneMode ? 0.38 : 0.35)){
+      if (++pinchOnFrames >= 2){
+        pinchOnFrames = 0; pinchOffFrames = 0;
+        pinching = true;
+        setStatus('pinch');
+        startDrag(px, py);
+        lastScrollY = null;
+      }
+      return;
+    }
+    pinchOnFrames = 0;
+    if (pinching){
+      if (ratio > (phoneMode ? 0.60 : 0.58)){
+        if (++pinchOffFrames >= 2){
+          pinchOffFrames = 0;
+          pinching = false;
+          endDrag();
+          setStatus('pointer');
+        }
+      } else {
+        pinchOffFrames = 0;
+        setStatus('pinch');
+      }
+      return;
+    }
+
+    /* fist = reset (held a few frames, with cooldown) */
+    if (extCount === 0){
+      fistFrames++; palmFrames = 0; lastScrollY = null;
+      setStatus('fist');
+      if (fistFrames >= 4 && now - lastFistAt > 1600){
+        lastFistAt = now;
+        resetAll(true);
+      }
+      return;
+    }
+    fistFrames = 0;
+
+    /* three fingers = scroll */
+    if (idx && mid && ring && !pinky){
+      palmFrames = 0;
+      setStatus('scroll');
+      var cy = (lm[8].y + lm[12].y + lm[16].y) / 3;
+      if (lastScrollY !== null){
+        var delta = cy - lastScrollY;
+        if (Math.abs(delta) > 0.002) scrollVel += delta * s.h * 2.4;
+      }
+      lastScrollY = cy;
+      return;
+    }
+    lastScrollY = null;
+
+    /* open palm = next card */
+    if (extCount === 4){
+      palmFrames++;
+      setStatus('palm');
+      if (palmFrames >= 4 && now - lastPalmAt > 1400){
+        lastPalmAt = now;
+        setActive(activeIdx + 1, true);
+        showToast('🖐️ Open palm — agla card: ' + ['ANISH','HEYYANIXX','DAY 1'][activeIdx]);
+      }
+      return;
+    }
+    palmFrames = 0;
+
+    setStatus('pointer');
+  }
+
+  function frameLoop(){
+    if (!cameraOn) return;
+    if (!sending && video.readyState >= 2 && hands){
+      sending = true;
+      hands.send({image: video}).then(function(){ sending = false; })
+        .catch(function(){ sending = false; });
+    }
+    if (video.requestVideoFrameCallback) rafId = video.requestVideoFrameCallback(frameLoop);
+    else rafId = requestAnimationFrame(frameLoop);
+  }
+
+  function stopCamera(msg){
+    cameraOn = false;
+    if (rafId){
+      cancelAnimationFrame(rafId);
+      if (video.cancelVideoFrameCallback) video.cancelVideoFrameCallback(rafId);
+      rafId = null;
+    }
+    resetPointerFilters(); resetPortalFilters(); wasTwoHands = false; scrollVel = 0;
+    if (stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+    video.srcObject = null;
+    handCenters = []; handTips = []; handDepthTarget = 1;
+    hudSys.textContent = 'SYSTEM READY · CAMERA OFF';
+    camPrompt.hidden = false;
+    camBox.classList.remove('on');
+    camLabel.textContent = 'Cam Off';
+    camDot.classList.remove('live');
+    startBtn.hidden = false; stopBtn.hidden = true;
+    sctx.clearRect(0,0,skel.width,skel.height);
+    setHandState('Haath camera me nahi hai');
+    setMeter(0);
+    pinching = false; endDrag();
+    if (mode === 'portal'){ demoPortal(); setStatus('wait2');
+      gestureHint.textContent = 'Camera start karke dono haath dikhao — portal ON ho jayega. Ya mouse drag karke stretch karo.'; }
+    else setStatus('mouse');
+    if (msg) showToast(msg);
+  }
+
+  startBtn.addEventListener('click', function(){
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      showToast('⚠️ Is browser me camera nahi mila — mouse mode chal raha hai');
+      return;
+    }
+    startBtn.disabled = true;
+    startBtn.lastChild.textContent = ' Camera khul raha hai…';
+    navigator.mediaDevices.getUserMedia({
+      video: phoneMode
+        ? { facingMode: 'user', width: {ideal:720}, height: {ideal:1280}, frameRate: {ideal:60, max:60} }
+        : { facingMode: 'user', width: {ideal:640}, height: {ideal:480}, frameRate: {ideal:60, max:60} },
+      audio: false
+    }).then(function(st){
+      stream = st;
+      video.srcObject = st;
+      return video.play();
+    }).then(function(){
+      if (typeof Hands === 'undefined') throw new Error('mediapipe-load-failed');
+      if (!hands){
+        hands = new Hands({
+          locateFile: function(file){
+            return 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/' + file;
+          }
+        });
+        hands.setOptions({
+          maxNumHands: phoneMode ? 1 : 2,
+          modelComplexity: 0,
+          minDetectionConfidence: 0.5,
+          minTrackingConfidence: 0.5
+        });
+        hands.onResults(onResults);
+      }
+      resetPointerFilters(); resetPortalFilters(); wasTwoHands = false;
+      cameraOn = true;
+      hudSys.textContent = 'TRACKING ONLINE · VR HUD';
+      camPrompt.hidden = true;
+      showBoot();
+      camBox.classList.add('on');
+      camLabel.textContent = '● Live Tracking';
+      camDot.classList.add('live');
+      startBtn.hidden = true; stopBtn.hidden = false;
+      setStatus(mode === 'portal' ? 'wait2' : 'wait');
+      showToast(mode === 'portal'
+        ? '📷 Camera on! Dono haath dikhao — portal khulega'
+        : '📷 Camera on! Haath dikhao — 1 ungli = pointer');
+      frameLoop();
+    }).catch(function(err){
+      startBtn.disabled = false;
+      startBtn.lastChild.textContent = '📷 Camera Start Karo';
+      if (stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+      if (err && err.message === 'mediapipe-load-failed'){
+        showToast('⚠️ Hand-tracking load nahi hua — internet check karo, mouse mode on hai');
+      } else {
+        showToast('⚠️ Camera permission nahi mili — koi baat nahi, mouse / touch se khelo');
+      }
+      setStatus('mouse');
+    }).finally(function(){
+      startBtn.disabled = false;
+      startBtn.lastChild.textContent = '📷 Camera Start Karo';
+    });
+  });
+  stopBtn.addEventListener('click', function(){ stopCamera('⏹ Camera band — mouse mode on hai'); });
+
+  /* ---------- init ---------- */
+  function init(){
+    if (detectPhone()) setPhoneMode(true, false);
+    else placeHome();
+    setActive(0,false);
+    var s = stageSize();
+    movePointer(s.w * 0.5, s.h * 0.42, true);
+    demoPortal();
+    setStatus('mouse');
+    showBoot();
+  }
+  init();
+  var resizeTimer = null, wasNarrow = stageSize().w < 560;
+  window.addEventListener('resize', function(){
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function(){
+      if (!phoneManual && detectPhone() !== phoneMode){ setPhoneMode(detectPhone(), false); return; }
+      var narrow = stageSize().w < 560;
+      if (narrow !== wasNarrow){ wasNarrow = narrow; placeHome(); }
+      else cards.forEach(clampCard);
+      if (mode === 'portal' && !cameraOn) demoPortal();
+    }, 120);
+  });
+})();
+</script>
+</body>
+</html>
