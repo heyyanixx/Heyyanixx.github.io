@@ -547,6 +547,28 @@
     body.phone-mode .camprompt{bottom:132px}
     body.phone-mode .watermark{bottom:118px}
   }
+  /* ---------- camera error panel (phone fix) ---------- */
+  .camerror{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:55;
+    width:min(520px,94%);max-height:94%;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    border-radius:22px;padding:20px 20px 16px;text-align:left;
+    background:rgba(16,12,6,.94);border:2px solid var(--red);
+    box-shadow:0 30px 70px rgba(0,0,0,.8),0 0 34px rgba(255,90,78,.35);
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  }
+  .camerror[hidden]{display:none}
+  .camerror h3{margin:0 0 6px;font-size:20px;line-height:1.25;color:#fff}
+  .camerror .errcode{
+    font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;line-height:1.5;
+    color:#ffb3ab;background:rgba(255,90,78,.12);border:1px solid rgba(255,90,78,.45);
+    border-radius:12px;padding:9px 12px;margin:10px 0;word-break:break-word;
+  }
+  .camerror p{margin:0;color:var(--text);font-size:14.5px;font-weight:600;line-height:1.5}
+  .camerror ol{margin:10px 0 4px;padding-left:22px;color:var(--text);font-size:14.5px;font-weight:600;line-height:1.65}
+  .camerror ol b{color:var(--gold2)}
+  .camerror .errbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .camerror .errbtns .btn{flex:1 1 160px;justify-content:center;min-height:56px;font-size:15.5px}
+  .btn[disabled]{opacity:.55;pointer-events:none}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -562,7 +584,7 @@
       </div>
     </div>
     <div class="controls">
-      <button class="btn primary" id="startBtn" type="button"><span class="dot" id="camDot"></span>📷 Camera Start Karo</button>
+      <button class="btn primary" id="startBtn" type="button"><span class="dot" id="camDot"></span><span id="startLabel">📷 Camera Start Karo</span></button>
       <button class="btn" id="stopBtn" type="button" hidden>⏹ Camera Band</button>
       <button class="btn" id="fsBtn" type="button">⛶ VR Fullscreen</button>
       <button class="btn" id="phoneBtn" type="button" aria-pressed="false">📱 Phone Mode</button>
@@ -719,10 +741,22 @@
       </div></div>
 
       <div class="cam" id="camBox" data-size="full">
-        <video id="video" playsinline muted></video>
+        <video id="video" playsinline muted autoplay></video>
         <canvas id="skeleton"></canvas>
         <div class="off">📷<br>Camera band hai<br><span style="font-weight:600">Upar wala gold button dabao</span></div>
         <div class="camlabel" id="camLabel">Cam Off</div>
+      </div>
+
+      <div class="camerror" id="camError" role="alert" hidden>
+        <h3 id="camErrorTitle">⚠️ Camera nahi khula</h3>
+        <p id="camErrorText"></p>
+        <div class="errcode" id="camErrorCode"></div>
+        <ol id="camErrorSteps"></ol>
+        <div class="errbtns">
+          <button class="btn primary" id="camRetryBtn" type="button">🔁 Camera phir try karo</button>
+          <button class="btn" id="camReloadBtn" type="button">↻ Page reload karo</button>
+          <button class="btn" id="camErrorClose" type="button">✕ Band karo</button>
+        </div>
       </div>
     </section>
 
@@ -1787,12 +1821,21 @@
     setStatus('pointer');
   }
 
+  var sendFailures = 0;
   function frameLoop(){
     if (!cameraOn) return;
     if (!sending && video.readyState >= 2 && hands){
       sending = true;
-      hands.send({image: video}).then(function(){ sending = false; })
-        .catch(function(){ sending = false; });
+      hands.send({image: video}).then(function(){ sending = false; sendFailures = 0; })
+        .catch(function(err){
+          sending = false;
+          if (++sendFailures >= 8 && cameraOn){
+            sendFailures = 0; hands = null; handsReady = false;
+            stopCamera();
+            showCamErrorFor({ name:'MediaPipeLoadError',
+              message:'Hand-tracking engine chala nahi: ' + ((err && err.message) || err) });
+          }
+        });
     }
     if (video.requestVideoFrameCallback) rafId = video.requestVideoFrameCallback(frameLoop);
     else rafId = requestAnimationFrame(frameLoop);
@@ -1811,6 +1854,8 @@
     handCenters = []; handTips = []; handDepthTarget = 1;
     hudSys.textContent = 'SYSTEM READY · CAMERA OFF';
     camPrompt.hidden = false;
+    camPrompt.textContent = '📷 Camera Start Karo — VR HUD ON hoga';
+    setStartBtn('idle');
     camBox.classList.remove('on');
     camLabel.textContent = 'Cam Off';
     camDot.classList.remove('live');
@@ -1825,24 +1870,130 @@
     if (msg) showToast(msg);
   }
 
-  startBtn.addEventListener('click', function(){
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-      showToast('⚠️ Is browser me camera nahi mila — mouse mode chal raha hai');
-      return;
+  /* ---------- camera start: fallback chain + asli error screen par ---------- */
+  var startLabel = document.getElementById('startLabel');
+  var camError = document.getElementById('camError');
+  var camErrorTitle = document.getElementById('camErrorTitle');
+  var camErrorText = document.getElementById('camErrorText');
+  var camErrorCode = document.getElementById('camErrorCode');
+  var camErrorSteps = document.getElementById('camErrorSteps');
+  var camRetryBtn = document.getElementById('camRetryBtn');
+  var starting = false, handsReady = false;
+
+  function setStartBtn(state){
+    startBtn.disabled = state === 'busy';
+    camRetryBtn.disabled = state === 'busy';
+    startLabel.textContent = state === 'busy' ? '⏳ Camera khul raha hai…'
+      : state === 'retry' ? '🔁 Camera phir try karo'
+      : '📷 Camera Start Karo';
+  }
+  function hideCamError(){ camError.hidden = true; }
+  function showCamError(title, text, err, steps){
+    camErrorTitle.textContent = title;
+    camErrorText.textContent = text;
+    camErrorCode.textContent = 'Error: ' + ((err && err.name) || 'UnknownError') +
+      ((err && err.message) ? ' — ' + err.message : '');
+    camErrorSteps.innerHTML = '';
+    steps.forEach(function(step){
+      var li = document.createElement('li');
+      li.innerHTML = step;
+      camErrorSteps.appendChild(li);
+    });
+    camError.hidden = false;
+    camError.scrollTop = 0;
+    setStartBtn('retry');
+    startBtn.hidden = false; stopBtn.hidden = true;
+    camPrompt.hidden = false;
+    camPrompt.textContent = '🔁 Camera phir try karo';
+  }
+  function showCamErrorFor(err){
+    var name = (err && err.name) || '';
+    var inFrame = false;
+    try { inFrame = window.self !== window.top; } catch(e){ inFrame = true; }
+    if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError'){
+      var steps = [
+        'Chrome me upar <b>address bar ke paas wale tune / lock icon</b> par tap karo → <b>Permissions → Camera → Allow</b> karo.',
+        'Wahan Camera na mile to phone ke <b>Settings → Apps → Chrome → Permissions → Camera → Allow</b> karo.',
+        'Phir <b>Page reload karo</b> dabao, aur <b>Camera Start</b> dabate hi popup aaye to <b>Allow</b> dabana hai — Block mat dabana.'
+      ];
+      if (inFrame) steps.unshift('Ye page abhi kisi app ke <b>andar wale frame</b> me khula hai, wahan Chrome camera permission de hi nahi sakta. Isi link ko <b>seedha Chrome app me kholo</b>, phir Camera Start dabao.');
+      showCamError('🚫 Camera permission band hai',
+        'Chrome ne camera dene se mana kar diya. Ek baar Block ho jaye to popup dobara nahi aata — permission haath se Allow karni padti hai. Neeche wale steps ek-ek karke karo:', err, steps);
+    } else if (name === 'NotReadableError' || name === 'TrackStartError'){
+      showCamError('📷 Camera kisi aur app me busy hai',
+        'Camera mila, lekin khul nahi paya — aksar dusri app use kar rahi hoti hai.', err, [
+        '<b>WhatsApp, Instagram, Camera app</b> aur video-call wali apps poori band karo (recent apps se bhi hatao).',
+        'Torch / flashlight on ho to band karo.',
+        'Phir <b>Camera phir try karo</b> dabao. Phir bhi na khule to phone <b>restart</b> karke try karo.'
+      ]);
+    } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError' || name === 'ConstraintNotSatisfiedError'){
+      showCamError('📷 Camera setting match nahi hui',
+        'Teen alag-alag camera settings try ki, teeno fail hui — isliye ye error dikh raha hai.', err, [
+        '<b>Page reload karo</b> dabao, phir Camera Start karo aur popup me <b>Allow</b> dabao.',
+        'Chrome purana ho to <b>Play Store se Chrome update</b> karo.',
+        'Phir bhi na chale to upar likha <b>exact Error naam</b> screenshot karke bhej do — usi se pakka fix milega.'
+      ]);
+    } else if (name === 'MediaPipeLoadError'){
+      showCamError('✋ Hand-tracking load nahi hua',
+        'Camera khul gaya tha, lekin haath pehchanne wala engine (MediaPipe) internet se load nahi ho paya.', err, [
+        'Internet check karo — <b>Wi-Fi ya mobile data</b> on rakho, page aadha load ho to ruk jata hai.',
+        '<b>Camera phir try karo</b> dabao — tracking engine dobara load hoga.',
+        'Phir bhi atke to <b>Page reload karo</b> dabakar ek baar phir try karo.'
+      ]);
+    } else if (name === 'InsecureContextError' || name === 'NoMediaDevicesError'){
+      showCamError('🔒 Camera sirf secure link par chalta hai',
+        'Is browser / page par camera ki suvidha mili hi nahi. Download ki hui file ya purane browser me camera nahi khulta.', err, [
+        'Page ko <b>https wale link se Chrome app me</b> kholo — file manager se khuli file par camera nahi chalega.',
+        'Chrome purana ho to <b>Play Store se update</b> karo.',
+        'Phir <b>Camera phir try karo</b> dabao.'
+      ]);
+    } else {
+      showCamError('⚠️ Camera nahi khula',
+        'Kuch gadbad hui. Neeche exact error likha hai — pehle ye try karo:', err, [
+        '<b>Camera phir try karo</b> dabao, popup aaye to <b>Allow</b> dabana.',
+        'Na khule to <b>Page reload karo</b> dabakar phir Camera Start karo.',
+        'Phir bhi na chale to upar likha <b>exact Error naam</b> screenshot karke bhej do.'
+      ]);
     }
-    startBtn.disabled = true;
-    startBtn.lastChild.textContent = ' Camera khul raha hai…';
-    navigator.mediaDevices.getUserMedia({
-      video: phoneMode
-        ? { facingMode: 'user', width: {ideal:720}, height: {ideal:1280}, frameRate: {ideal:60, max:60} }
-        : { facingMode: 'user', width: {ideal:640}, height: {ideal:480}, frameRate: {ideal:60, max:60} },
-      audio: false
-    }).then(function(st){
-      stream = st;
-      video.srcObject = st;
-      return video.play();
-    }).then(function(){
-      if (typeof Hands === 'undefined') throw new Error('mediapipe-load-failed');
+  }
+
+  /* MediaPipe CDN fail ho to dobara load karo (dusra CDN bhi try hota hai) */
+  function loadScriptOnce(src){
+    return new Promise(function(resolve, reject){
+      var sc = document.createElement('script');
+      var done = false;
+      var timer = setTimeout(function(){
+        if (!done){ done = true; reject(new Error('script timeout: ' + src)); }
+      }, 20000);
+      sc.src = src;
+      sc.onload = function(){ if (!done){ done = true; clearTimeout(timer); resolve(); } };
+      sc.onerror = function(){ if (!done){ done = true; clearTimeout(timer); reject(new Error('script load fail: ' + src)); } };
+      document.head.appendChild(sc);
+    });
+  }
+  function ensureMediaPipe(){
+    if (typeof Hands !== 'undefined') return Promise.resolve();
+    var bust = '?retry=' + Date.now();
+    return loadScriptOnce('https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js' + bust)
+      .catch(function(){
+        return loadScriptOnce('https://unpkg.com/@mediapipe/hands@0.4.1675469240/hands.js' + bust);
+      })
+      .then(function(){
+        if (typeof Hands === 'undefined'){
+          var e = new Error('MediaPipe Hands script load hone ke baad bhi nahi mila');
+          e.name = 'MediaPipeLoadError';
+          throw e;
+        }
+      })
+      .catch(function(err){
+        if (err && err.name === 'MediaPipeLoadError') throw err;
+        var e = new Error((err && err.message) || 'MediaPipe CDN load fail');
+        e.name = 'MediaPipeLoadError';
+        throw e;
+      });
+  }
+  function initHands(){
+    return ensureMediaPipe().then(function(){
       if (!hands){
         hands = new Hands({
           locateFile: function(file){
@@ -1856,9 +2007,82 @@
           minTrackingConfidence: 0.5
         });
         hands.onResults(onResults);
+        handsReady = false;
       }
+      if (handsReady || !hands.initialize) { handsReady = true; return null; }
+      return Promise.race([
+        hands.initialize(),
+        new Promise(function(_, reject){
+          setTimeout(function(){ reject(new Error('tracking engine start hone me bahut der lagi')); }, 30000);
+        })
+      ]).then(function(){ handsReady = true; });
+    }).catch(function(err){
+      hands = null; handsReady = false;
+      if (err && err.name === 'MediaPipeLoadError') throw err;
+      var e = new Error((err && err.message) || 'tracking engine start nahi hua');
+      e.name = 'MediaPipeLoadError';
+      throw e;
+    });
+  }
+
+  /* getUserMedia fallback chain:
+     1) best quality (ideal)  2) sirf front camera  3) koi bhi camera */
+  function getCameraStream(){
+    var attempts = [
+      { video: phoneMode
+          ? { facingMode: { ideal: 'user' }, width: { ideal: 720 }, height: { ideal: 1280 } }
+          : { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false },
+      { video: { facingMode: 'user' }, audio: false },
+      { video: true, audio: false }
+    ];
+    var lastErr = null;
+    function tryAt(i){
+      if (i >= attempts.length) return Promise.reject(lastErr);
+      return navigator.mediaDevices.getUserMedia(attempts[i]).catch(function(err){
+        lastErr = err;
+        /* permission band hai to baaki try karne se popup nahi aayega */
+        if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) throw err;
+        return tryAt(i + 1);
+      });
+    }
+    return tryAt(0);
+  }
+  function playVideo(){
+    var p;
+    try { p = video.play(); } catch(e){ p = null; }
+    if (!p || !p.catch) return Promise.resolve();
+    return p.catch(function(){ /* muted autoplay hai, frameLoop readyState dekh lega */ });
+  }
+
+  function startCamera(){
+    if (starting || cameraOn) return;
+    hideCamError();
+    if (!window.isSecureContext){
+      var e1 = new Error('page secure (https) context me nahi hai');
+      e1.name = 'InsecureContextError';
+      showCamErrorFor(e1);
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      var e2 = new Error('navigator.mediaDevices.getUserMedia nahi mila');
+      e2.name = 'NoMediaDevicesError';
+      showCamErrorFor(e2);
+      return;
+    }
+    starting = true;
+    setStartBtn('busy');
+    getCameraStream().then(function(st){
+      stream = st;
+      video.srcObject = st;
+      return playVideo();
+    }).then(function(){
+      return initHands();
+    }).then(function(){
       resetPointerFilters(); resetPortalFilters(); wasTwoHands = false;
+      sendFailures = 0;
       cameraOn = true;
+      hideCamError();
       hudSys.textContent = 'TRACKING ONLINE · VR HUD';
       camPrompt.hidden = true;
       showBoot();
@@ -1866,26 +2090,42 @@
       camLabel.textContent = '● Live Tracking';
       camDot.classList.add('live');
       startBtn.hidden = true; stopBtn.hidden = false;
+      setStartBtn('idle');
+      if (stream) stream.getVideoTracks().forEach(function(t){
+        t.onended = function(){
+          if (!cameraOn) return;
+          stopCamera();
+          var e = new Error('camera track beech me band ho gaya');
+          e.name = 'NotReadableError';
+          showCamErrorFor(e);
+        };
+      });
       setStatus(mode === 'portal' ? 'wait2' : 'wait');
       showToast(mode === 'portal'
         ? '📷 Camera on! Dono haath dikhao — portal khulega'
         : '📷 Camera on! Haath dikhao — 1 ungli = pointer');
       frameLoop();
     }).catch(function(err){
-      startBtn.disabled = false;
-      startBtn.lastChild.textContent = '📷 Camera Start Karo';
+      cameraOn = false;
       if (stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
-      if (err && err.message === 'mediapipe-load-failed'){
-        showToast('⚠️ Hand-tracking load nahi hua — internet check karo, mouse mode on hai');
-      } else {
-        showToast('⚠️ Camera permission nahi mili — koi baat nahi, mouse / touch se khelo');
-      }
+      video.srcObject = null;
+      camBox.classList.remove('on');
+      camDot.classList.remove('live');
+      camLabel.textContent = 'Cam Off';
       setStatus('mouse');
-    }).finally(function(){
-      startBtn.disabled = false;
-      startBtn.lastChild.textContent = '📷 Camera Start Karo';
+      showCamErrorFor(err);
+      showToast('⚠️ Camera nahi khula — screen par wajah aur fix likha hai');
+    }).then(function(){
+      starting = false;
+      if (!cameraOn) setStartBtn('retry');
     });
+  }
+  startBtn.addEventListener('click', startCamera);
+  camRetryBtn.addEventListener('click', startCamera);
+  document.getElementById('camReloadBtn').addEventListener('click', function(){
+    window.location.reload();
   });
+  document.getElementById('camErrorClose').addEventListener('click', hideCamError);
   stopBtn.addEventListener('click', function(){ stopCamera('⏹ Camera band — mouse mode on hai'); });
 
   /* ---------- init ---------- */
