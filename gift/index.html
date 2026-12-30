@@ -449,6 +449,9 @@
   var MW=800, MH=1000;
   var mosaic=document.createElement("canvas"); mosaic.width=MW; mosaic.height=MH;
   function seededRand(seed){ var s=seed; return function(){ s=(s*16807)%2147483647; return (s-1)/2147483646; }; }
+  /* GIFT-PREVIEW-FIX-2026-12-30: phone gallery photo robust preview */
+  function imgW(){ return state.img ? (state.img.naturalWidth||state.img.width||0) : 0; }
+  function imgH(){ return state.img ? (state.img.naturalHeight||state.img.height||0) : 0; }
   function renderMosaic(){
     var m=mosaic.getContext("2d");
     m.fillStyle="#2a0f1c"; m.fillRect(0,0,MW,MH);
@@ -457,11 +460,12 @@
     var sc=document.createElement("canvas"); sc.width=SW; sc.height=SH;
     var sctx=sc.getContext("2d");
     try{ sctx.filter="brightness(1.3) contrast(1.12) saturate(1.1)"; }catch(e){}
-    var iw=state.img.naturalWidth, ih=state.img.naturalHeight;
+    var iw=imgW(), ih=imgH();
+    if(!iw||!ih) return false;
     var scale=Math.max(SW/iw, SH/ih), dw=iw*scale, dh=ih*scale;
     sctx.drawImage(state.img,(SW-dw)/2,(SH-dh)/2,dw,dh);
     var px;
-    try{ px=sctx.getImageData(0,0,SW,SH).data; }catch(e){ return; }
+    try{ px=sctx.getImageData(0,0,SW,SH).data; }catch(e){ return false; }
     var phrases=OCCASIONS[state.occ].phrases;
     var rand=seededRand(987654);
     var idx=Math.floor(rand()*phrases.length);
@@ -488,6 +492,7 @@
     var vg=m.createRadialGradient(MW/2,MH/2,MH*0.32,MW/2,MH/2,MH*0.72);
     vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(42,15,28,0.32)");
     m.fillStyle=vg; m.fillRect(0,0,MW,MH);
+    return true;
   }
 
   /* ---------- stage drawing / zoom / pan / hold ---------- */
@@ -530,7 +535,7 @@
       ctx.save();
       ctx.beginPath(); ctx.rect(r.x,r.y,r.w,r.h); ctx.clip();
       ctx.globalAlpha=view.reveal;
-      var iw=state.img.naturalWidth, ih=state.img.naturalHeight;
+      var iw=imgW(), ih=imgH(); if(!iw||!ih){ ctx.restore(); ctx.restore(); return; }
       var sc=Math.max(r.w/iw,r.h/ih), dw=iw*sc, dh=ih*sc;
       ctx.drawImage(state.img, r.x+(r.w-dw)/2, r.y+(r.h-dh)/2, dw, dh);
       ctx.restore();
@@ -796,33 +801,80 @@
   }
 
   var fileInput=document.getElementById("fileInput");
+  var loadToken=0;
   document.getElementById("chooseBtn").addEventListener("click",function(){ fileInput.click(); });
   fileInput.addEventListener("change",function(){
     var f=fileInput.files && fileInput.files[0];
     fileInput.value=""; /* wahi photo dobara chunne par bhi preview bane */
     if(!f) return;
-    if(f.type && f.type.indexOf("image/")!==0){
+    if(f.type && f.type.indexOf("image/")!==0 && !/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name||"")){
       toast("Ye photo nahi hai, gallery se photo chuno"); return;
     }
     toast("Preview ban raha hai…");
-    var url=URL.createObjectURL(f);
-    loadImage(url,true);
+    handlePhotoFile(f);
   });
+  function showCustomPreview(){
+    skipIntro(); setZoom(1); resize();
+    if(!renderMosaic()){ toast("Photo preview nahi ban paya, dusri photo try karo"); return; }
+    draw();
+    stage.scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"});
+    toast("Preview taiyaar hai — zoom karke shabd padho");
+  }
+  function downscaleToCanvas(src,w,h){
+    var MAX=1600, sc=Math.min(1,MAX/Math.max(w,h));
+    var c=document.createElement("canvas");
+    c.width=Math.max(1,Math.round(w*sc)); c.height=Math.max(1,Math.round(h*sc));
+    c.getContext("2d").drawImage(src,0,0,c.width,c.height);
+    return c;
+  }
+  function handlePhotoFile(f){
+    var token=++loadToken;
+    function fail(){
+      if(token!==loadToken) return;
+      toast("Photo khul nahi payi — JPG ya PNG photo try karo");
+    }
+    function useSource(src,w,h){
+      if(token!==loadToken) return;
+      if(!w||!h){ fail(); return; }
+      try{ state.img=downscaleToCanvas(src,w,h); }
+      catch(e){ state.img=src; }
+      state.custom=true;
+      showCustomPreview();
+    }
+    function fallbackReader(){
+      if(token!==loadToken) return;
+      var reader=new FileReader();
+      reader.onload=function(){
+        var img=new Image();
+        img.onload=function(){ useSource(img,img.naturalWidth,img.naturalHeight); };
+        img.onerror=fail;
+        img.src=reader.result;
+      };
+      reader.onerror=fail;
+      try{ reader.readAsDataURL(f); }catch(e){ fail(); }
+    }
+    if(window.createImageBitmap){
+      var opts={};
+      try{ opts={imageOrientation:"from-image"}; }catch(e){}
+      createImageBitmap(f,opts).then(function(bmp){
+        useSource(bmp,bmp.width,bmp.height);
+        if(bmp.close) bmp.close();
+      }).catch(fallbackReader);
+    } else {
+      fallbackReader();
+    }
+  }
   function loadImage(url,isCustom){
+    var token=++loadToken;
     var img=new Image();
     img.onload=function(){
+      if(token!==loadToken) return; /* purani demo photo user photo ko na dhake */
       state.img=img; state.custom=!!isCustom;
       renderMosaic();
-      if(isCustom){
-        /* upload karte hi turant preview — koi animation wait nahi */
-        skipIntro(); setZoom(1); draw();
-        stage.scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"});
-        toast("Preview taiyaar hai — zoom karke shabd padho");
-      } else {
-        playIntro();
-      }
+      if(isCustom){ showCustomPreview(); }
+      else { playIntro(); }
     };
-    img.onerror=function(){ toast("Photo khul nahi payi, dusri photo try karo"); };
+    img.onerror=function(){ if(token===loadToken) toast("Photo khul nahi payi, dusri photo try karo"); };
     img.src=url;
   }
 
