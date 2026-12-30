@@ -82,7 +82,15 @@
     box-shadow:0 18px 44px rgba(103,30,58,.20);
     touch-action:pan-y; user-select:none; -webkit-user-select:none;
   }
-  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  /* GIFT-REA-2026-12-30 */
+  .pvstatus{margin:10px 0 0;padding:10px 14px;border-radius:14px;background:#fff0f5;border:1.5px dashed var(--pink);color:var(--ink);font-weight:800;font-size:.92rem}
+  .pvstatus.bad{background:#ffe9e5;border-color:var(--coral);color:var(--coral-dark)}
+  /* live card recipient view: sirf card, shop UI nahi */
+  body.live-mode header,body.live-mode .herohead,body.live-mode .tiles,body.live-mode .freenote,
+  body.live-mode section,body.live-mode footer,body.live-mode .panel{display:none!important}
+  body.live-mode .builder{grid-template-columns:1fr;margin-top:10px}
+  body.live-mode .stage{aspect-ratio:auto;height:92vh;max-height:none}
   .glow{position:absolute;width:420px;height:420px;border-radius:50%;pointer-events:none;
     background:radial-gradient(circle, color-mix(in srgb, var(--accent) 30%, transparent) 0%, transparent 65%);
     transform:translate(-50%,-50%);opacity:0;transition:opacity .35s;mix-blend-mode:screen}
@@ -283,7 +291,7 @@
     </div>
 
     <div class="tiles" id="cards-top"></div>
-    <p class="freenote">Banana aur preview dekhna bilkul free hai. Paisa tabhi, jab bhejne ke liye taiyaar ho.</p>
+    <p class="freenote">Preview dekhna bilkul free hai, watermark ke saath. Bina watermark wala HD card payment ke baad milega.</p>
 
     <div class="builder" id="make">
       <div class="stage" id="stage" aria-label="Card preview. Zoom karke shabd padho, photo ko touch karke rakho to asli photo dikhegi.">
@@ -315,7 +323,8 @@
 
         <input type="file" id="fileInput" accept="image/*" hidden />
         <button type="button" class="choose" id="chooseBtn">Photo chuno</button>
-        <p class="note" id="priceNote">Try bilkul free hai. Bhejne wala card sirf <b>₹19</b> ka hai, bina kisi naam ke. Photo tumhare phone par hi rehti hai, kahin upload nahi hoti.</p>
+        <p class="pvstatus" id="pvStatus" role="status">Preview status: demo photo dikh rahi hai. Apni photo chuno, preview yahin banega.</p>
+        <p class="note" id="priceNote">Preview free hai, watermark ke saath — download nahi hoga. Bina watermark HD card sirf <b>₹19</b> ka hai, payment ke baad DM me milega. Photo phone par hi rehti hai.</p>
 
         <div class="fields">
           <div class="row2">
@@ -326,13 +335,16 @@
               <input id="fromIn" type="text" placeholder="— tumhara naam" maxlength="40" autocomplete="off" />
             </label>
           </div>
-          <label>Chhota sa message
-            <textarea id="msgIn" placeholder="Jo dil me hai, yahan likh do…" maxlength="180"></textarea>
+          <label>Letter / message (600 akshar tak)
+            <textarea id="msgIn" placeholder="Jo dil me hai, yahan likh do…" maxlength="600"></textarea>
+          </label>
+          <label>Card ki date (optional)
+            <input id="dateIn" type="date" autocomplete="off" />
           </label>
         </div>
 
         <div class="actions">
-          <button type="button" class="btn ghost" id="dlBtn">Free preview download</button>
+          <button type="button" class="btn ghost" id="shareBtn">Preview link share karo</button>
           <button type="button" class="btn solid" id="orderBtn">Order karo · ₹19</button>
         </div>
       </div>
@@ -343,14 +355,14 @@
       <p class="lead">Teen step, do minute. Koi app nahi, koi account nahi.</p>
       <div class="steps">
         <div class="step"><div class="n">1</div><div><h3>Apna banao</h3><p>Unki photo lagao, naam aur dil ki baat jodo. Preview turant ban jata hai, photo phone se bahar nahi jati.</p></div></div>
-        <div class="step"><div class="n">2</div><div><h3>Ek baar payment</h3><p>Preview free me dekho, jo badalna hai badlo. Pasand aaye tabhi UPI se payment karo, pehle nahi.</p></div></div>
-        <div class="step"><div class="n">3</div><div><h3>Bhej do</h3><p>Payment verify hone ke baad ready card Instagram DM ya email par mil jata hai. Aage bhej do — unke phone par khul jayega, app ki zaroorat nahi.</p></div></div>
+        <div class="step"><div class="n">2</div><div><h3>Ek baar payment</h3><p>Watermark wala preview free me dekho, jo badalna hai badlo. Download free me nahi milega — pasand aaye tabhi UPI payment karo.</p></div></div>
+        <div class="step"><div class="n">3</div><div><h3>Bhej do</h3><p>UTR verify hone ke baad bina watermark <b>live card link</b> DM me milega. Wahi link aage bhej do — khulte hi animated card chalega, app nahi chahiye.</p></div></div>
       </div>
     </section>
 
     <section id="prices">
       <h2 class="sec">Prices</h2>
-      <p class="lead">Chhota daam, bada surprise. UPI se payment karo, UTR bhejo — verify hone ke baad final card DM me milega.</p>
+      <p class="lead">Chhota daam, bada surprise. UPI se payment karo, UTR bhejo — verify hone ke baad live card link DM me milega.</p>
       <div class="plans" id="plans"></div>
 
       <div class="orderbox" id="order">
@@ -381,6 +393,7 @@
           <a class="btn solid" id="waOrder" href="https://wa.me/heyyy.anixx_" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:grid;place-items:center">WhatsApp par order bhejo</a>
           <a class="btn ghost" id="igOrder" href="https://ig.me/m/heyyy.anixx_" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:grid;place-items:center">Instagram DM par order bhejo</a>
           <button type="button" class="btn ghost" id="copyOrder">Order copy karo</button>
+          <button type="button" class="btn ghost" id="liveLinkBtn">Live card link copy karo (payment verify ke baad bhejne ke liye)</button>
           <a class="btn ghost" id="mailOrder" href="#" style="text-decoration:none;text-align:center;display:grid;place-items:center">Email se order karo</a>
           <p style="margin:0;color:var(--faint);font-size:.9rem">WhatsApp username har phone par abhi na khule to Instagram DM ya order copy karke bhej do. Profile: <a href="https://www.instagram.com/heyyy.anixx_/" target="_blank" rel="noopener"><b style="color:var(--coral-dark)">@heyyy.anixx_</b></a> — pehle order copy karke paste kar dena, photo bhi saath bhejna.</p>
         </div>
@@ -397,7 +410,7 @@
           </details>
           <details>
             <summary>Card mujhe kaise milega?</summary>
-            <p>Payment verify hone ke baad ready card Instagram DM ya email par bhej diya jata hai, bina watermark ke. Use aage usi ko bhej do jiske liye banaya hai.</p>
+            <p>Preview sirf dekhne ke liye hai, watermark ke saath, download nahi hota. Payment aur UTR verify hone ke baad bina watermark live card link DM me milega — recipient link kholega to animated card, naam aur message dikhega.</p>
           </details>
           <details>
             <summary>Kitna time lagega?</summary>
@@ -478,7 +491,7 @@
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------- word mosaic ---------- */
-  var MW=800, MH=1000;
+  var MW=560, MH=700; /* halka canvas: phone par tez preview */
   var mosaic=document.createElement("canvas"); mosaic.width=MW; mosaic.height=MH;
   function seededRand(seed){ var s=seed; return function(){ s=(s*16807)%2147483647; return (s-1)/2147483646; }; }
   /* GIFT-PREVIEW-FIX-2026-12-30: phone gallery photo robust preview */
@@ -488,7 +501,7 @@
     var m=mosaic.getContext("2d");
     m.fillStyle="#2a0f1c"; m.fillRect(0,0,MW,MH);
     if(!state.img) return;
-    var SW=200, SH=250;
+    var SW=140, SH=175;
     var sc=document.createElement("canvas"); sc.width=SW; sc.height=SH;
     var sctx=sc.getContext("2d");
     try{ sctx.filter="brightness(1.3) contrast(1.12) saturate(1.1)"; }catch(e){}
@@ -501,9 +514,9 @@
     var phrases=OCCASIONS[state.occ].phrases;
     var rand=seededRand(987654);
     var idx=Math.floor(rand()*phrases.length);
-    m.font="700 13px Nunito, sans-serif";
+    m.font="700 10px Nunito, sans-serif";
     m.textBaseline="middle";
-    var lh=14;
+    var lh=11;
     for(var y=lh/2; y<MH; y+=lh){
       var x=-rand()*60;
       while(x<MW){
@@ -532,7 +545,7 @@
   var stageW=0, stageH=0, dpr=1;
   function resize(){
     var r=stage.getBoundingClientRect();
-    dpr=Math.min(2, window.devicePixelRatio||1);
+    dpr=Math.min(1.5, window.devicePixelRatio||1);
     stageW=r.width; stageH=r.height;
     cv.width=Math.round(stageW*dpr); cv.height=Math.round(stageH*dpr);
   }
@@ -560,7 +573,7 @@
     ctx.translate(stageW/2+view.x, stageH/2+view.y);
     ctx.scale(view.scale*view.introScale, view.scale*view.introScale);
     ctx.translate(-stageW/2,-stageH/2);
-    ctx.shadowColor="rgba(42,15,28,0.55)"; ctx.shadowBlur=50;
+    ctx.shadowBlur=0; /* phone par shadowBlur preview ko slow/crash karta tha */
     ctx.drawImage(mosaic,r.x,r.y,r.w,r.h);
     ctx.shadowBlur=0;
     if(view.reveal>0.01 && state.img){
@@ -572,6 +585,19 @@
       ctx.drawImage(state.img, r.x+(r.w-dw)/2, r.y+(r.h-dh)/2, dw, dh);
       ctx.restore();
     }
+    /* GIFT-REA-2026-12-30: preview watermark, screenshot me bhi aayega; paid live link me nahi */
+    if(!state.live){ ctx.save();
+    ctx.beginPath(); ctx.rect(r.x,r.y,r.w,r.h); ctx.clip();
+    ctx.translate(r.x+r.w/2,r.y+r.h/2); ctx.rotate(-0.42);
+    ctx.font="900 "+Math.max(20,r.w*0.075)+"px Nunito, sans-serif";
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    for(var wy=-r.h; wy<=r.h; wy+=r.h*0.24){
+      ctx.fillStyle="rgba(255,255,255,0.30)";
+      ctx.fillText("HEYYANIXX PREVIEW",0,wy);
+      ctx.fillStyle="rgba(42,15,28,0.28)";
+      ctx.fillText("HEYYANIXX PREVIEW",2,wy+2);
+    }
+    ctx.restore(); }
     ctx.restore();
   }
   var introAnim=null;
@@ -708,6 +734,16 @@
     introTimers.push(setTimeout(typeStep,350));
   }
 
+  /* ---------- preview status: fail kabhi chup nahi rahega ---------- */
+  function setStatus(msg,bad){
+    var el=document.getElementById("pvStatus");
+    if(el){ el.textContent="Preview status: "+msg; el.classList.toggle("bad",!!bad); }
+  }
+  stage.addEventListener("contextmenu",function(e){ e.preventDefault(); });
+  window.addEventListener("error",function(e){
+    if(e && e.message) setStatus("kuch gadbad hui ("+String(e.message).slice(0,80)+"). Page refresh karke dobara photo chuno.",true);
+  });
+
   /* ---------- UI wiring ---------- */
   var chipsEl=document.getElementById("chips"), tilesEl=document.getElementById("cards-top"), plansEl=document.getElementById("plans");
   Object.keys(OCCASIONS).forEach(function(key){
@@ -773,7 +809,7 @@
     plansEl.appendChild(b);
   });
 
-  var nameIn=document.getElementById("nameIn"), fromIn=document.getElementById("fromIn"), msgIn=document.getElementById("msgIn");
+  var nameIn=document.getElementById("nameIn"), fromIn=document.getElementById("fromIn"), msgIn=document.getElementById("msgIn"), dateIn=document.getElementById("dateIn");
   function refreshFoot(){
     var who=nameIn.value.trim(), msg=msgIn.value.trim(), from=fromIn.value.trim();
     document.getElementById("cardfoot").hidden=!(who||msg||from);
@@ -782,7 +818,7 @@
     document.getElementById("footFrom").textContent=from?("— "+from):"";
     refreshSummary();
   }
-  [nameIn,fromIn,msgIn].forEach(function(el){ el.addEventListener("input",refreshFoot); });
+  [nameIn,fromIn,msgIn,dateIn].forEach(function(el){ el.addEventListener("input",refreshFoot); el.addEventListener("change",refreshFoot); });
 
   /* GIFT-UPI-SETUP-2026-12-30 — QR pehle se bane hue, koi external service nahi */
   var UPI_ID="heyyanixx.studio@axl";
@@ -804,6 +840,7 @@
       "Kiske liye: "+(nameIn.value.trim()||"—"),
       "Mera naam: "+(fromIn.value.trim()||"—"),
       "Message: "+(msgIn.value.trim()||"—"),
+      "Card date: "+(dateIn.value||"—"),
       "Photo main saath me bhej raha/rahi hun."
     ];
     return lines.join("\n");
@@ -834,7 +871,7 @@
     document.getElementById("subline").textContent=o.sub;
     caption.textContent=o.caption;
     document.getElementById("priceNote").innerHTML=
-      "Try bilkul free hai. Bhejne wala card sirf <b>₹"+o.price+"</b> ka hai, bina kisi naam ke. Photo tumhare phone par hi rehti hai, kahin upload nahi hoti.";
+      "Preview free hai, watermark ke saath — download nahi hoga. Bina watermark HD card sirf <b>₹"+o.price+"</b> ka hai, payment ke baad DM me milega. Photo phone par hi rehti hai.";
     document.getElementById("orderBtn").textContent="Order karo · ₹"+o.price;
     chipsEl.querySelectorAll(".chip").forEach(function(el){
       el.setAttribute("aria-pressed", el.dataset.occ===key?"true":"false");
@@ -858,18 +895,19 @@
     if(f.type && f.type.indexOf("image/")!==0 && !/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name||"")){
       toast("Ye photo nahi hai, gallery se photo chuno"); return;
     }
-    toast("Preview ban raha hai…");
+    setStatus("photo mil gayi, preview ban raha hai…"); toast("Preview ban raha hai…");
     handlePhotoFile(f);
   });
   function showCustomPreview(){
     skipIntro(); setZoom(1); resize();
-    if(!renderMosaic()){ toast("Photo preview nahi ban paya, dusri photo try karo"); return; }
+    if(!renderMosaic()){ setStatus("preview nahi ban paya. JPG/PNG photo try karo, ya page refresh karo.",true); toast("Photo preview nahi ban paya, dusri photo try karo"); return; }
     draw();
+    setStatus("taiyaar hai — watermark wala preview upar dikh raha hai. Zoom karke shabd padho.");
     stage.scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"});
     toast("Preview taiyaar hai — zoom karke shabd padho");
   }
   function downscaleToCanvas(src,w,h){
-    var MAX=1600, sc=Math.min(1,MAX/Math.max(w,h));
+    var MAX=1200, sc=Math.min(1,MAX/Math.max(w,h));
     var c=document.createElement("canvas");
     c.width=Math.max(1,Math.round(w*sc)); c.height=Math.max(1,Math.round(h*sc));
     c.getContext("2d").drawImage(src,0,0,c.width,c.height);
@@ -879,6 +917,7 @@
     var token=++loadToken;
     function fail(){
       if(token!==loadToken) return;
+      setStatus("photo khul nahi payi. Gallery se JPG ya PNG photo chuno (HEIC kabhi-kabhi nahi khulta).",true);
       toast("Photo khul nahi payi — JPG ya PNG photo try karo");
     }
     function useSource(src,w,h){
@@ -901,16 +940,18 @@
       reader.onerror=fail;
       try{ reader.readAsDataURL(f); }catch(e){ fail(); }
     }
-    if(window.createImageBitmap){
-      var opts={};
-      try{ opts={imageOrientation:"from-image"}; }catch(e){}
-      createImageBitmap(f,opts).then(function(bmp){
-        useSource(bmp,bmp.width,bmp.height);
-        if(bmp.close) bmp.close();
-      }).catch(fallbackReader);
-    } else {
-      fallbackReader();
+    /* kuch Android Chrome me createImageBitmap options ke saath sync throw karta hai — isliye try/catch + bina options dobara */
+    function tryBitmap(withOpts){
+      try{
+        var pr = withOpts ? createImageBitmap(f,{imageOrientation:"from-image"}) : createImageBitmap(f);
+        if(!pr || !pr.then){ fallbackReader(); return; }
+        pr.then(function(bmp){
+          useSource(bmp,bmp.width,bmp.height);
+          if(bmp.close) bmp.close();
+        }).catch(function(){ if(withOpts) tryBitmap(false); else fallbackReader(); });
+      }catch(e){ if(withOpts) tryBitmap(false); else fallbackReader(); }
     }
+    if(window.createImageBitmap){ tryBitmap(true); } else { fallbackReader(); }
   }
   function loadImage(url,isCustom){
     var token=++loadToken;
@@ -926,37 +967,51 @@
     img.src=url;
   }
 
-  /* ---------- download free preview ---------- */
-  document.getElementById("dlBtn").addEventListener("click",function(){
-    var W=1080,H=1350;
-    var c=document.createElement("canvas"); c.width=W; c.height=H;
-    var x=c.getContext("2d");
-    x.fillStyle="#fff6f8"; x.fillRect(0,0,W,H);
-    var mw=800,mh=1000;
-    x.drawImage(mosaic,(W-mw)/2,36,mw,mh);
-    x.textAlign="center";
-    var who=nameIn.value.trim(), msg=msgIn.value.trim(), from=fromIn.value.trim();
-    var y=36+mh+78;
-    if(who){ x.fillStyle="#671e3a"; x.font="600 54px 'Playfair Display', serif"; x.fillText("For "+who,W/2,y); y+=58; }
-    if(msg){
-      x.fillStyle="#c22e20"; x.font="700 32px Nunito, sans-serif";
-      var words=msg.split(/\s+/), line="", lines=[];
-      words.forEach(function(wd){
-        if(x.measureText(line+" "+wd).width>880 && line){ lines.push(line); line=wd; }
-        else line=line?line+" "+wd:wd;
-      });
-      if(line) lines.push(line);
-      lines.slice(0,3).forEach(function(ln){ x.fillText(ln,W/2,y); y+=44; });
-    }
-    if(from){ x.fillStyle="#96677c"; x.font="700 30px Nunito, sans-serif"; x.fillText("— "+from,W/2,y+6); }
-    x.fillStyle="rgba(103,30,58,0.55)"; x.font="800 24px Nunito, sans-serif";
-    x.fillText("HEYYANIXX · free preview",W/2,H-30);
-    var a=document.createElement("a");
-    a.download="heyyanixx-"+state.occ+"-card.png";
-    a.href=c.toDataURL("image/png");
-    a.click();
-    toast("Preview download ho gaya");
+  /* ---------- GIFT-REA-2026-12-30: shareable preview link (photo link me nahi jati) ---------- */
+  /* Backend placeholder: photo wala live link ke liye Supabase/Cloudflare setup chahiye.
+     Jab Anish account bana kar endpoint+key dega, yahan bhar kar upload on hoga. Abhi disabled hai. */
+  var LIVE_BACKEND={endpoint:"",anonKey:""};
+  function uploadLiveCard(){ return Promise.resolve(null); /* backend setup ke bina photo link nahi banta */ }
+  function cardURL(live){
+    var data={occ:state.occ,name:nameIn.value.trim(),from:fromIn.value.trim(),msg:msgIn.value.trim(),date:dateIn.value||"",live:live?1:0};
+    var enc=btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+    return location.origin+location.pathname+"#card="+enc;
+  }
+  function shareURL(){ return cardURL(false); }
+  document.getElementById("shareBtn").addEventListener("click",function(){
+    var url=shareURL();
+    if(navigator.share){
+      navigator.share({title:"HEYYANIXX Gift Card preview",text:"Mera gift card preview dekho — photo privacy ke liye link me nahi hai, apni photo laga kar dekho.",url:url}).catch(function(){});
+    } else if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(function(){ toast("Preview link copy ho gaya"); },function(){ toast("Link copy nahi hua"); });
+    } else { toast("Link: "+url); }
+    setStatus("preview link share ke liye taiyaar hai. Photo link me nahi jati, sirf naam/message/date jata hai.");
   });
+  document.getElementById("liveLinkBtn").addEventListener("click",function(){
+    var url=cardURL(true);
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(function(){ toast("Live card link copy ho gaya — payment verify ke baad customer ko bhejo"); },function(){ toast("Link copy nahi hua"); });
+    } else toast("Link: "+url);
+  });
+  function applyShareHash(){
+    try{
+      var m=location.hash.match(/#card=([A-Za-z0-9_-]+)/); if(!m) return;
+      var b64=m[1].replace(/-/g,"+").replace(/_/g,"/");
+      while(b64.length%4) b64+="=";
+      var data=JSON.parse(decodeURIComponent(escape(atob(b64))));
+      if(data.occ && OCCASIONS[data.occ]) selectOccasion(data.occ,false);
+      nameIn.value=data.name||""; fromIn.value=data.from||""; msgIn.value=data.msg||""; dateIn.value=data.date||"";
+      refreshFoot();
+      if(data.live){
+        state.live=true;
+        document.body.classList.add("live-mode");
+        playIntro();
+      } else {
+        skipIntro();
+        setStatus("share link se naam/message aa gaya hai. Preview ke liye apni photo chuno — photo link me nahi hoti.");
+      }
+    }catch(e){}
+  }
 
   document.getElementById("orderBtn").addEventListener("click",function(){
     selectPlan(OCCASIONS[state.occ].plan);
@@ -1007,6 +1062,7 @@
   resize();
   selectOccasion("love",false);
   refreshFoot();
+  applyShareHash();
   requestAnimationFrame(loop);
   if(document.fonts && document.fonts.ready){
     document.fonts.ready.then(function(){ renderMosaic(); });
