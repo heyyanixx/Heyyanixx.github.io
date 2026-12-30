@@ -603,17 +603,21 @@
       ctx.drawImage(state.img, r.x+(r.w-dw)/2, r.y+(r.h-dh)/2, dw, dh);
       ctx.restore();
     }
-    /* GIFT-REA-2026-12-30: preview watermark, screenshot me bhi aayega; paid live link me nahi */
+    /* GIFT-REA-2026-12-30 + GIFT-FIX2-2026-12-30: watermark dark/light dono photo par saaf; paid live link me nahi */
     if(!state.live){ ctx.save();
     ctx.beginPath(); ctx.rect(r.x,r.y,r.w,r.h); ctx.clip();
     ctx.translate(r.x+r.w/2,r.y+r.h/2); ctx.rotate(-0.42);
-    ctx.font="900 "+Math.max(20,r.w*0.075)+"px Nunito, sans-serif";
+    var wmSize=Math.max(22,r.w*0.088);
+    ctx.font="900 "+wmSize+"px Nunito, sans-serif";
     ctx.textAlign="center"; ctx.textBaseline="middle";
-    for(var wy=-r.h; wy<=r.h; wy+=r.h*0.24){
-      ctx.fillStyle="rgba(255,255,255,0.30)";
+    ctx.lineJoin="round";
+    for(var wy=-r.h; wy<=r.h; wy+=r.h*0.22){
+      ctx.shadowColor="rgba(0,0,0,0.55)"; ctx.shadowBlur=6; ctx.shadowOffsetX=2; ctx.shadowOffsetY=2;
+      ctx.strokeStyle="rgba(20,5,14,0.85)"; ctx.lineWidth=Math.max(4,wmSize*0.22);
+      ctx.strokeText("HEYYANIXX PREVIEW",0,wy);
+      ctx.shadowBlur=0; ctx.shadowOffsetX=0; ctx.shadowOffsetY=0;
+      ctx.fillStyle="rgba(255,255,255,0.62)";
       ctx.fillText("HEYYANIXX PREVIEW",0,wy);
-      ctx.fillStyle="rgba(42,15,28,0.28)";
-      ctx.fillText("HEYYANIXX PREVIEW",2,wy+2);
     }
     ctx.restore(); }
     ctx.restore();
@@ -914,6 +918,10 @@
   }
   function refreshSummary(){
     var amount=PLANS[state.plan].price;
+    /* GIFT-FIX2-2026-12-30: har price label selected plan se update */
+    document.getElementById("priceNote").innerHTML=
+      "Preview free hai, watermark ke saath — download nahi hoga. Bina watermark HD card sirf <b>₹"+amount+"</b> ka hai, payment ke baad live link DM me milega. Preview phone par banta hai; order save par photo server par upload hogi.";
+    document.getElementById("orderBtn").textContent="Order karo · ₹"+amount;
     document.getElementById("payAmount").textContent="₹"+amount;
     document.getElementById("upiPay").href=upiLink(amount);
     document.getElementById("upiQr").src=UPI_QR[amount];
@@ -937,9 +945,6 @@
     document.getElementById("headline").innerHTML=o.headline;
     document.getElementById("subline").textContent=o.sub;
     caption.textContent=o.caption;
-    document.getElementById("priceNote").innerHTML=
-      "Preview free hai, watermark ke saath — download nahi hoga. Bina watermark HD card sirf <b>₹"+o.price+"</b> ka hai, payment ke baad live link DM me milega. Preview phone par banta hai; order save par photo server par upload hogi.";
-    document.getElementById("orderBtn").textContent="Order karo · ₹"+o.price;
     chipsEl.querySelectorAll(".chip").forEach(function(el){
       el.setAttribute("aria-pressed", el.dataset.occ===key?"true":"false");
     });
