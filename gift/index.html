@@ -97,8 +97,12 @@
   .livewait{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:#2a0f1c;color:#fff6f8;text-align:center;padding:24px}
   body.live-wait .livewait{display:grid}
   .livewait .box{max-width:420px}.livewait h2{font-size:2rem;margin:0 0 10px}.livewait p{color:#ffc7da;font-weight:700}
-  .admingen{max-width:520px;margin:22px auto 0;text-align:left}
-  .admingen .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+  /* GIFT-FIX2-2026-12-30: link generator sirf secret hash par, page par dikhta nahi */
+  .admingen{position:fixed;inset:0;z-index:70;display:none;place-items:center;background:rgba(42,15,28,.94);padding:24px}
+  .admingen.open{display:grid}
+  .admingen .box{background:#fff6f8;border-radius:20px;padding:26px;max-width:460px;width:100%;text-align:left}
+  .admingen h2{margin:0 0 8px;font-size:1.5rem}
+  .admingen .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
   .admingen input{padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;width:100%;font-weight:700}
   .glow{position:absolute;width:420px;height:420px;border-radius:50%;pointer-events:none;
     background:radial-gradient(circle, color-mix(in srgb, var(--accent) 30%, transparent) 0%, transparent 65%);
@@ -451,15 +455,16 @@
       <a href="mailto:kranish7900@gmail.com">kranish7900@gmail.com</a>
       <a href="https://www.instagram.com/heyyy.anixx_/" target="_blank" rel="noopener">Instagram</a>
     </div>
-    <details class="admingen"><summary>Admin: live link banao</summary>
-        <p class="hint">Payment verify karke Supabase me status live karne ke baad slug + token yahan dalo.</p>
-        <div class="row"><input id="adminSlug" placeholder="slug" autocomplete="off" /><input id="adminToken" placeholder="token" autocomplete="off" /></div>
-        <button type="button" class="btn ghost" id="adminLinkBtn">Live link copy karo</button>
-      </details>
       <div class="fcopy">© 2026 HEYYANIXX Gift Cards</div>
   </footer>
 </div>
 
+<div class="admingen" id="adminPanel" aria-hidden="true"><div class="box">
+  <h2>Live link banao</h2>
+  <p class="hint">Payment verify karke Supabase me status live karne ke baad slug + token yahan dalo.</p>
+  <div class="row"><input id="adminSlug" placeholder="slug" autocomplete="off" /><input id="adminToken" placeholder="token" autocomplete="off" /></div>
+  <button type="button" class="btn solid" id="adminLinkBtn">Live link copy karo</button>
+</div></div>
 <div class="livewait" id="liveWait" role="status"><div class="box"><h2>Card taiyaar ho raha hai…</h2><p id="liveWaitText">Thoda sa intezaar karo, tumhara surprise khul raha hai.</p></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -1132,6 +1137,14 @@
     utrIn.classList.remove("bad"); refreshSummary();
   }); });
   document.getElementById("saveOrder").addEventListener("click",function(){ saveOrderToSupabase(); });
+  function checkAdminHash(){
+    var open = location.hash === "#admin-heyyanixx";
+    var panel=document.getElementById("adminPanel");
+    panel.classList.toggle("open",open);
+    panel.setAttribute("aria-hidden",open?"false":"true");
+  }
+  window.addEventListener("hashchange",checkAdminHash);
+  checkAdminHash();
   document.getElementById("adminLinkBtn").addEventListener("click",function(){
     var slug=document.getElementById("adminSlug").value.trim(), token=document.getElementById("adminToken").value.trim();
     if(!slug||!token){ toast("Slug aur token dono dalo"); return; }
