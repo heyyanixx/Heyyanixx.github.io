@@ -187,6 +187,18 @@
     padding:14px 16px;font-size:.95rem;font-weight:600;white-space:pre-line;margin-top:14px}
   .orderbtns{display:grid;gap:10px}
   .orderbtns .btn{width:100%}
+  /* GIFT-UPI-SETUP-2026-12-30 */
+  .paybox{margin-top:16px;background:var(--bg2);border:1.5px solid var(--line);border-radius:18px;padding:16px;display:grid;grid-template-columns:132px 1fr;gap:16px;align-items:center}
+  .paybox img{width:132px;height:132px;border-radius:12px;background:#fff;padding:6px}
+  .paybox .amt{font-family:"Baloo 2",sans-serif;font-size:1.7rem;font-weight:800;line-height:1.1}
+  .paybox .upiid{font-weight:900;word-break:break-all;color:var(--coral-dark)}
+  .paybox .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .paybox .row .btn{padding:10px 16px;min-height:2.6rem}
+  .field{display:grid;gap:6px;font-weight:800}
+  .field input{padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;font:inherit;font-weight:700;background:#fff;color:var(--ink);width:100%}
+  .field input.bad{border-color:var(--coral);outline:2px solid #ffd9d4}
+  .hint{font-size:.88rem;color:var(--muted);font-weight:600}
+  @media (max-width:560px){.paybox{grid-template-columns:1fr;text-align:center}.paybox img{margin:0 auto}.paybox .row{justify-content:center}}
 
   .faqgrid{display:grid;grid-template-columns:minmax(200px,1fr) 2fr;gap:30px;align-items:start}
   details{border-top:1.5px solid var(--line);padding:2px 2px}
@@ -332,25 +344,45 @@
       <div class="steps">
         <div class="step"><div class="n">1</div><div><h3>Apna banao</h3><p>Unki photo lagao, naam aur dil ki baat jodo. Preview turant ban jata hai, photo phone se bahar nahi jati.</p></div></div>
         <div class="step"><div class="n">2</div><div><h3>Ek baar payment</h3><p>Preview free me dekho, jo badalna hai badlo. Pasand aaye tabhi UPI se payment karo, pehle nahi.</p></div></div>
-        <div class="step"><div class="n">3</div><div><h3>Bhej do</h3><p>Ready card WhatsApp ya email par mil jata hai. Aage bhej do — unke phone par khul jayega, app ki zaroorat nahi.</p></div></div>
+        <div class="step"><div class="n">3</div><div><h3>Bhej do</h3><p>Payment verify hone ke baad ready card Instagram DM ya email par mil jata hai. Aage bhej do — unke phone par khul jayega, app ki zaroorat nahi.</p></div></div>
       </div>
     </section>
 
     <section id="prices">
       <h2 class="sec">Prices</h2>
-      <p class="lead">Chhota daam, bada surprise. Payment UPI se, order confirm hone par details mil jati hain.</p>
+      <p class="lead">Chhota daam, bada surprise. UPI se payment karo, UTR bhejo — verify hone ke baad final card DM me milega.</p>
       <div class="plans" id="plans"></div>
 
       <div class="orderbox" id="order">
         <div>
           <h3>Tumhara order</h3>
-          <p>Neeche tumhari details taiyaar hain. Copy karke bhej do, ya email kar do — photo bhi saath bhej dena.</p>
+          <p>Pehle UPI se payment karo, phir UTR number daal kar order Instagram par bhejo — photo bhi saath bhej dena. Payment verify hone ke baad final card DM me milega.</p>
           <div class="summary" id="summary"></div>
+          <div class="paybox">
+            <img id="upiQr" alt="UPI QR code — scan karke payment karo" width="132" height="132" />
+            <div>
+              <div class="amt" id="payAmount">₹19</div>
+              <p>UPI ID: <span class="upiid" id="upiId">heyyanixx.studio@axl</span></p>
+              <div class="row">
+                <a class="btn solid" id="upiPay" href="upi://pay?pa=heyyanixx.studio@axl&amp;pn=HEYYANIXX%20Studio&amp;am=19&amp;cu=INR&amp;tn=HEYYANIXX%20Gift%20Card" style="text-decoration:none;display:grid;place-items:center">UPI app se pay karo</a>
+                <button type="button" class="btn ghost" id="copyUpi">UPI ID copy karo</button>
+              </div>
+              <p class="hint" style="margin-top:8px">QR scan karo ya button dabao. Payment ke baad UTR / transaction ID note kar lo.</p>
+            </div>
+          </div>
         </div>
         <div class="orderbtns">
-          <button type="button" class="btn solid" id="copyOrder">Order copy karo</button>
+          <label class="field">Payment ke baad UTR / Transaction ID
+            <input id="utrIn" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="12 digit ka UTR number" />
+          </label>
+          <label class="field">Tumhara naam / Instagram username (optional)
+            <input id="igIn" autocomplete="off" placeholder="@tumhara.username" />
+          </label>
+          <a class="btn solid" id="waOrder" href="https://wa.me/heyyy.anixx_" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:grid;place-items:center">WhatsApp par order bhejo</a>
+          <a class="btn ghost" id="igOrder" href="https://ig.me/m/heyyy.anixx_" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:grid;place-items:center">Instagram DM par order bhejo</a>
+          <button type="button" class="btn ghost" id="copyOrder">Order copy karo</button>
           <a class="btn ghost" id="mailOrder" href="#" style="text-decoration:none;text-align:center;display:grid;place-items:center">Email se order karo</a>
-          <p style="margin:0;color:var(--faint);font-size:.9rem">Instagram par bhi order kar sakte ho: <b style="color:var(--coral-dark)">@heyyanixx.clips</b> par DM karo, “CARD” likh kar.</p>
+          <p style="margin:0;color:var(--faint);font-size:.9rem">WhatsApp username har phone par abhi na khule to Instagram DM ya order copy karke bhej do. Profile: <a href="https://www.instagram.com/heyyy.anixx_/" target="_blank" rel="noopener"><b style="color:var(--coral-dark)">@heyyy.anixx_</b></a> — pehle order copy karke paste kar dena, photo bhi saath bhejna.</p>
         </div>
       </div>
     </section>
@@ -365,7 +397,7 @@
           </details>
           <details>
             <summary>Card mujhe kaise milega?</summary>
-            <p>Order confirm hone ke baad ready card WhatsApp ya email par bhej diya jata hai, bina watermark ke. Use aage usi ko bhej do jiske liye banaya hai.</p>
+            <p>Payment verify hone ke baad ready card Instagram DM ya email par bhej diya jata hai, bina watermark ke. Use aage usi ko bhej do jiske liye banaya hai.</p>
           </details>
           <details>
             <summary>Kitna time lagega?</summary>
@@ -373,7 +405,7 @@
           </details>
           <details>
             <summary>Payment kaise karna hai?</summary>
-            <p>UPI se. Order copy karke bhejte hi payment ki details mil jati hain — pehle card ka preview dekh lo, paisa baad me.</p>
+            <p>UPI se — upar QR scan karo ya “UPI app se pay karo” button dabao. Payment ke baad 12 digit ka UTR number daal kar order Instagram par bhej do. Payment verify hone ke baad final card DM me milega. Pehle preview dekh lo, paisa pasand aane par hi do.</p>
           </details>
           <details>
             <summary>Kaun si photo sabse achhi lagegi?</summary>
@@ -392,7 +424,7 @@
       <a href="#cards-top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">Sab cards</a>
       <a href="#prices">Prices</a>
       <a href="mailto:kranish7900@gmail.com">kranish7900@gmail.com</a>
-      <a href="https://www.instagram.com/heyyanixx.clips" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://www.instagram.com/heyyy.anixx_/" target="_blank" rel="noopener">Instagram</a>
     </div>
     <div class="fcopy">© 2026 HEYYANIXX Gift Cards</div>
   </footer>
@@ -752,12 +784,23 @@
   }
   [nameIn,fromIn,msgIn].forEach(function(el){ el.addEventListener("input",refreshFoot); });
 
+  /* GIFT-UPI-SETUP-2026-12-30 — QR pehle se bane hue, koi external service nahi */
+  var UPI_ID="heyyanixx.studio@axl";
+  var UPI_QR={19:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQ4AAAEOAQAAAABQysQIAAACQUlEQVR42u1awW3DQAwTegN4JK+ukTzAAapIys6jjzwbAjkc3CDwIwQlipIa9e7s+L7y369c0WddfPc613X234iTt8+5f+Lt+aRXGhEgNJB91KqsSgCs7G8WMToiaiIaQhzN2BlHYwmgA1+xfBE1UwMkBGqBOGdEnVJHNZa+G2nVZBkjQh7VhFzDKWRTMa1M80had/69rlqncwEahW5ETzIOshzzCOlTEoQ+SKh+UgC3LUebmoCsAUcJ3YMAhici/P7mqCpH3CjmqrbLM+p0kUGBD0tAoHunpdZBt4PqHUABskoVFqHomkcTYLJDUgaVXU+OUqVHtZXmp3U7xZelMijA4tZwZhZij07Vsh6x6FC6p8KymyiJnqkLIin5FFago9Mbv+eoDBN4MV6IaUW5S1NEypenNk15Val19XXQ7brdAq1dkjjPenTF2ANWIo0XNsV8dM+Qo4muUD9+eyG25xg+WObRFCCUVFnWMUIssp790dKT/fjLk9NOmM4ZyE5KCkQZAVZ4crSldaVOlh26sByuPaw89sCRcT1m+GCZRxwLB1shhlmqv9CQwbTjmwkJblD04pE+365c6aNpidq9VydryJFEYCyrZo8cDUnuLGdBJd0OGTzN8+WCtvNMlZO6eowrZSFMu/KYZUSO9A1HU2ptd3wTcpoVc+Q1/YXvjk8DVfGlOAzfji+0oBRNwY0Yh13MKd+t5WzEtF/mLKVce1jt+PJp+mi8a2kSbsmRtG6e2lCoPZcpcq1H3/9c+dxXfgF0YRFnVJtuRAAAAABJRU5ErkJggg==",49:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQ4AAAEOAQAAAABQysQIAAACOElEQVR42u1aQW7kMAwT6gf4Sf66npQHGHAlkpkcephjh8AYRtCmuXBlUhS9cd6tHd9P/vuTK2qNes4zrlW7Xkcs7Fpr/8Tb9UmfFKKGUEB2I6p/g2yAJxtd/eGyRFSFGA0E1ZmFJbbqFcMXUVVKQIKgRhfOGVFRanaBau+m1QKtXBE1j1okFuEUlQ4A2vKIWrf+blet47oaGoQOogetk8A78qjpI5Wr1YSqJwRwe9ao4BR9ClGzpmuUrXstgOGJCOLW5yslbhDz0fqQw/TUgTv9rCYLLBDz5K+Op4412s2gLGiHvRWgbLUu0ZKSdojKwLbrWaNk69k0qHCtTS7Uy1IZrteRa9Ejs/rswala9iM0HUh38OBhmjgUPVMXhKLQy93o4PTk9xyV4VI/6n1RzwNyl6aIyBe0VNIH7ZWt1tXXqb3SLcDaPbQydUEtAuhEjBfwRngtEc0kCtjv2wthPG8T69hhMbGyDcEFpUIGVM0TEWxDVyoR1uk97YRlP6KyARFzIaYog6OTp9axH2GSxYROLNN1huUSHJ1AhQ+mPAqoHMcHWiCSy3fiU0LSOyB68ZI+U8/AOOhOGPh6PZOsaRY0ZVOVPSIuptw58oisuZM6XbvQBW3vTFX+J55cKEyn8tBlREr6VCO1Wts7Pt2wMCtG5LUUsRrf8cXQ9Lp4DsN34gteUEYow++fNZ5PX0RLN2K4asFRzGM6w+qO7xn6GNyNOw+31To9eUPB8ZymyNd7f//nyqd+8gsgwRb17MmvyAAAAABJRU5ErkJggg==",99:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQ4AAAEOAQAAAABQysQIAAACIElEQVR42u1aQW4EIQyLygN4El/nSfMApJTYhq3Uwx67lopGI9jhgJXEccJGvhsr/rf89ZYn9mjPWH3mM2K/syYtsz7EWF/xdnzSlo1obGStwEWh6LNpWaD2V0dEgcO3nAIVG+OsHx/YzhQR/G3Vsp4Gl3RHVAHVs4IIWKwR4fDbRhVKFUcAEsZxJK77/bhyHUdBwLpPGqtdgnf0OvhY0cKmu14sV++ahKXXVQ5K5Fbx9qpJoaPvGSKiXaJh0pI2Kq5AhrJkhiWLaF7GKi2UWFraqFIqDt8wT4iHPVZ3Ze8iNBACUEzwOenClhkqH8Hl4G+yTiZFuKPX0eVoFMbR+lFfOOYj5NN51N3V4cPYRpkyzRUMhIa3b8WHagJaqDPnhnzPkBnIb2Ds42mwHaSRJ6IYtAvV6ZUQZD9Hr6vDs9BTn2Gy4kOGsrRRQ7nKbEvSo71c2TultBk70t5duCzrI8bRYW/xA3MuPrnWsCxjk4VSlRXgOsB0rCaOlitOYE0EfkjbDiSZjbqunRr25lzTfp1Im8xw0266KtVTR4jipFrZLn5MmWESDuUQlpP5yFTX3YJChMCOMfjBtHOi/jbP3+/dRLiy9ysZTcnUTjOpRLLte8eL3CQehmsH8lR8FKukuCUzRTrfH72aDI+aJxQStreWIvDUXdigH4YzonNZqeYJA8o5jkTdzKr3d9N8RK5rurucp1ACIt989P/Plc/d8g0jth5gBGDMpAAAAABJRU5ErkJggg=="};
+  var utrIn=document.getElementById("utrIn"), igIn=document.getElementById("igIn");
+  function upiLink(amount){
+    return "upi://pay?pa="+UPI_ID+"&pn=HEYYANIXX%20Studio&am="+amount+"&cu=INR&tn=HEYYANIXX%20Gift%20Card";
+  }
+  function utrOk(){ return /^\d{12}$/.test(utrIn.value.trim()); }
   function orderText(){
     var o=OCCASIONS[state.occ], p=PLANS[state.plan];
     var lines=[
       "HEYYANIXX Gift Card Order",
       "Card: "+o.label+" ("+o.phrase+")",
       "Plan: "+p.name+" — ₹"+p.price,
+      "Payment: ₹"+p.price+" UPI ("+UPI_ID+")",
+      "UTR / Transaction ID: "+(utrIn.value.trim()||"—"),
+      "Mera Instagram: "+(igIn.value.trim()||"—"),
       "Kiske liye: "+(nameIn.value.trim()||"—"),
       "Mera naam: "+(fromIn.value.trim()||"—"),
       "Message: "+(msgIn.value.trim()||"—"),
@@ -766,7 +809,12 @@
     return lines.join("\n");
   }
   function refreshSummary(){
+    var amount=PLANS[state.plan].price;
+    document.getElementById("payAmount").textContent="₹"+amount;
+    document.getElementById("upiPay").href=upiLink(amount);
+    document.getElementById("upiQr").src=UPI_QR[amount];
     document.getElementById("summary").textContent=orderText();
+    document.getElementById("waOrder").href="https://wa.me/heyyy.anixx_?text="+encodeURIComponent(orderText());
     document.getElementById("mailOrder").href=
       "mailto:kranish7900@gmail.com?subject="+encodeURIComponent("HEYYANIXX Gift Card Order — "+OCCASIONS[state.occ].label)+
       "&body="+encodeURIComponent(orderText());
@@ -927,6 +975,25 @@
       ta.remove();
     }
   });
+
+  [utrIn,igIn].forEach(function(el){ el.addEventListener("input",function(){
+    utrIn.classList.remove("bad"); refreshSummary();
+  }); });
+  document.getElementById("copyUpi").addEventListener("click",function(){
+    function done(){ toast("UPI ID copy ho gayi — "+UPI_ID); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(UPI_ID).then(done,function(){ toast("Copy nahi hua, UPI ID: "+UPI_ID); });
+    } else toast("UPI ID: "+UPI_ID);
+  });
+  ["igOrder","waOrder"].forEach(function(id){ document.getElementById(id).addEventListener("click",function(e){
+    if(!utrOk()){
+      e.preventDefault();
+      utrIn.classList.add("bad"); utrIn.focus();
+      toast(utrIn.value.trim() ? "UTR galat lag raha hai — 12 digit ka number dalo" : "Pehle payment karke 12 digit ka UTR dalo");
+      return;
+    }
+    toast(id==="igOrder" ? "Order copy karke DM me paste kar do, photo bhi bhejna" : "WhatsApp khul raha hai — photo bhi saath bhejna");
+  }); });
 
   var toastEl=document.getElementById("toast"), toastTimer=null;
   function toast(msg){
