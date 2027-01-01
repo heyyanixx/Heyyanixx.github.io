@@ -50,13 +50,13 @@ canvas{position:fixed;inset:0;pointer-events:none;z-index:5}
 <ellipse cx="235" cy="838" rx="235" ry="38" fill="#6e28cd"/></svg>
 <svg width="110" height="190" viewBox="0 0 280 500"><path d="M45 20h55v55h25V20h55v55h25V20h55v95H45z" fill="#16121e"/><rect x="30" y="120" width="220" height="45" rx="18" fill="#16121e"/><path d="M65 165h150l30 225H35z" fill="#16121e"/><rect x="15" y="380" width="250" height="60" rx="22" fill="#16121e"/><ellipse cx="140" cy="455" rx="140" ry="32" fill="#16121e"/><path d="M85 180h30l-15 200H70z" fill="#5a506e"/></svg>
 </div><div class="shadow"></div>
-<div class="name">ANISH KUMAR</div><div class="studio">HEYYANIXX STUDIO</div>
+<div class="studio">ANISH KUMAR KI TARAF SE</div><div class="name">ANISH KUMAR</div><div class="studio">HEYYANIXX STUDIO</div><div class="studio">From Anish Kumar • HEYYANIXX Studio, aapke liye</div>
 <div class="wish" id="wish">Happy New Year 2027! Naya saal aapke liye khushiyan, success aur dher saari kamyabi laaye. — Anish Kumar</div>
 <div class="pill">AI Video Editing &bull; Website &bull; Gift Cards &bull; Reels</div>
 <div class="promo"><h2>New Year Offer</h2><p>Pehle 5 order par special price. Video editing, website ya gift card website chahiye to abhi DM karo.</p>
 <a class="btn gold" href="https://www.instagram.com/heyyy.anixx_/">Instagram @heyyy.anixx_</a>
 <a class="btn" href="https://heyyanixx.github.io/gift/">Gift Card Website</a></div>
-<div class="wish"><b>Apne naam ka wish card banao</b>
+<div class="wish"><b>Jisko bhejna hai, uska naam likho</b>
 <input id="nm" placeholder="Apna naam likho" maxlength="30">
 <button class="btn" onclick="make()">Card Banao</button>
 <button class="btn wa" onclick="shareWA()">WhatsApp par bhejo</button>
@@ -69,7 +69,7 @@ const q=new URLSearchParams(location.search);let nm=q.get('name')||'';
 function show(){if(nm){document.getElementById('wish').textContent='Happy New Year 2027, '+nm+'! Naya saal aapke liye khushiyan, success aur dher saari kamyabi laaye. — Anish Kumar, HEYYANIXX Studio';document.getElementById('nm').value=nm;}}
 function link(){return location.origin+location.pathname+(nm?'?name='+encodeURIComponent(nm):'');}
 function make(){nm=document.getElementById('nm').value.trim();show();history.replaceState(null,'',link());burst();document.getElementById('msg').textContent='Card ready hai, ab share karo.';}
-function text(){return 'Happy New Year 2027! '+(nm?nm+', ':'')+'yeh wish card dekho — Anish Kumar, HEYYANIXX Studio. Is saal, naam yaad rahega. '+link();}
+function text(){return 'Happy New Year 2027! Anish Kumar (HEYYANIXX Studio) ki taraf se '+(nm?nm+' ke liye ':'aapke liye ')+'yeh wish card hai. Is saal, naam yaad rahega. '+link();}
 function shareWA(){make();open('https://wa.me/?text='+encodeURIComponent(text()),'_blank');}
 async function share(){make();if(navigator.share){try{await navigator.share({title:'Happy New Year 2027',text:text(),url:link()});}catch(e){}}else{await navigator.clipboard.writeText(text());document.getElementById('msg').textContent='Link copy ho gaya.';}}
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');let parts=[];
